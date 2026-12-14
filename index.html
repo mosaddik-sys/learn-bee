@@ -2355,7 +2355,7 @@
     #exploreHubPage .zz-box {
       --accent: #f5b73c;
       position: relative; isolation: isolate; overflow: visible;
-      flex: 1 1 0; min-height: 98px; max-height: 134px; width: 92%;
+      flex: 1 0 auto; min-height: 96px; max-height: 140px; width: 92%;
       display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
       grid-template-areas: "ico text arrow";
       align-items: center; column-gap: 10px;
@@ -2415,11 +2415,17 @@
       #exploreHubPage .explore-sub { font-size: 12.5px; }
     }
 
-    /* very short phones: tighten further */
-    @media (max-height: 640px) and (max-width: 767px) {
-      #exploreHubPage .zz-box { min-height: 74px; padding: 8px 12px; }
-      #exploreHubPage .zz-ico { width: 48px; height: 48px; }
-      #exploreHubPage .zz-desc { -webkit-line-clamp: 2; }
+    /* Short screens (phones with browser toolbars): compact cards that never clip text */
+    @media (max-height: 800px) and (max-width: 767px) {
+      #exploreHubPage .zz-stack { gap: 8px; }
+      #exploreHubPage .zz-box { min-height: 84px; padding: 8px 12px; width: 94%; }
+      #exploreHubPage .zz-ico { width: 46px; height: 46px; border-radius: 15px; }
+      #exploreHubPage .zz-ico svg { width: 28px; height: 28px; }
+      #exploreHubPage .zz-tag { margin-bottom: 2px; }
+      #exploreHubPage .zz-title { font-size: 18px; }
+      #exploreHubPage .zz-desc { font-size: 10.5px; margin-top: 1px; -webkit-line-clamp: 1; }
+      #exploreHubPage .zz-arrow { width: 30px; height: 30px; }
+      #exploreHubPage .zz-box::after { display: none; }
     }
 
     /* tablet / desktop: 6-column bento */
