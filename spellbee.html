@@ -1,0 +1,4331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spell Bee — Grand Hive Word Quest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Shantell+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* FONTS AND THEME */
+    :root {
+      --font-display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+      --font-body: "Nunito", system-ui, -apple-system, sans-serif;
+      --font-script: "Shantell Sans", "Comic Sans MS", cursive, sans-serif;
+      --sky-a: #fff9db;
+      --sky-b: #fde68a;
+      --sky-c: #bbf7d0;
+      --sky-d: #6ee7b7;
+      --card: rgba(255, 253, 245, 0.94);
+      --card-solid: #fffdf7;
+      --card-bd: #e5d5a7;
+      --card-shelf: #cbb47a;
+      --soft: #fff9e6;
+      --soft-2: #eef6f0;
+      --text: #1c2419;
+      --muted: #4f6452;
+      --honey: #fbbf24;
+      --honey-hi: #fde047;
+      --honey-deep: #d97706;
+      --ink: #1e1b14;
+      --emerald: #10b981;
+      --emerald-deep: #047857;
+      --sky: #e0f2fe;
+      --sky-bd: #0284c7;
+      --ok-bg: #dcfce7;
+      --ok-bd: #16a34a;
+      --no-bg: #fee2e2;
+      --no-bd: #dc2626;
+      --focus: #2563eb;
+      --shadow: 0 18px 40px rgba(38, 30, 12, 0.16);
+      --radius: 26px;
+    }
+
+    body.dark {
+      --sky-a: #090e1a;
+      --sky-b: #161b33;
+      --sky-c: #162b2d;
+      --sky-d: #0b1c1a;
+      --card: rgba(21, 31, 46, 0.93);
+      --card-solid: #162235;
+      --card-bd: #314463;
+      --card-shelf: #0b121e;
+      --soft: #1f2f46;
+      --soft-2: #19293b;
+      --text: #f8fafc;
+      --muted: #adc2dc;
+      --ink: #090d16;
+      --sky: #163a54;
+      --sky-bd: #38bdf8;
+      --ok-bg: #14532d;
+      --ok-bd: #4ade80;
+      --no-bg: #7f1d1d;
+      --no-bd: #f87171;
+      --focus: #60a5fa;
+      --shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: var(--font-body);
+      color: var(--text);
+      background: #080c12;
+      overflow-x: hidden;
+      transition: color 0.25s ease;
+    }
+
+    h1, h2, h3, .play-btn, .splash-play-btn, .slot, .key, .tile-chip { font-family: var(--font-display); }
+    button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .hidden { display: none !important; }
+
+    /* LOADING VIDEO & 1:1 PLAY SPLASH */
+    .loading-stage {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, #2a210f 0%, #10161e 62%, #080c12 100%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 24px 18px 34px;
+      transition: opacity 0.45s ease;
+    }
+
+    .loading-stage.fade-out { opacity: 0; pointer-events: none; }
+
+    .loading-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+
+    .loading-video.visible { opacity: 1; }
+
+    .loading-brand {
+      position: relative;
+      z-index: 1;
+      margin: auto 0;
+      text-align: center;
+      color: #fef3c7;
+      transition: opacity 0.35s ease;
+    }
+
+    .loading-video.visible ~ .loading-brand {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-brand-icon { font-size: 3.4rem; line-height: 1; margin-bottom: 8px; }
+    .loading-brand-title { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; letter-spacing: 0.4px; }
+
+    .loading-overlay {
+      position: relative;
+      z-index: 2;
+      width: min(90vw, 380px);
+      background: rgba(8, 12, 18, 0.84);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      border-radius: 18px;
+      padding: 13px 15px;
+      color: #f8fafc;
+      text-align: center;
+    }
+
+    .load-status { font-weight: 800; font-size: 0.88rem; margin-bottom: 8px; }
+    .load-bar { height: 8px; background: rgba(255, 255, 255, 0.16); border-radius: 999px; overflow: hidden; }
+    .load-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--honey), var(--emerald)); transition: width 0.25s ease; }
+
+    .load-retry-btn {
+      margin-top: 10px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 2px solid #1b1914;
+      background: linear-gradient(180deg, var(--honey-hi), var(--honey));
+      color: #1b1914;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .play-stage {
+      position: relative;
+      z-index: 3;
+      min-height: 100dvh;
+      width: 100%;
+      background: linear-gradient(180deg, #fdf5cb 0%, #c9f1df 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .play-frame-1x1 {
+      position: relative;
+      width: min(94vw, 94dvh, 540px);
+      aspect-ratio: 1 / 1;
+      border-radius: 28px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #fdf5cb 0%, #c9f1df 100%);
+      box-shadow: 0 22px 50px rgba(20, 30, 24, 0.22);
+    }
+
+    .play-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      user-select: none;
+    }
+
+    .play-fallback-brand {
+      position: absolute;
+      inset: 0 0 42% 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #1b1914;
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 6vw, 2.5rem);
+      font-weight: 700;
+      z-index: 1;
+    }
+
+    .splash-play-btn {
+      position: absolute;
+      left: 50%;
+      top: 61%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      min-width: clamp(168px, 44%, 230px);
+      min-height: 58px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      border: 3.5px solid #1b1914;
+      background: linear-gradient(180deg, var(--honey-hi) 0%, var(--honey) 100%);
+      color: #1b1914;
+      font-size: clamp(1.25rem, 4vw, 1.55rem);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 7px 0 #1b1914, 0 14px 26px rgba(0, 0, 0, 0.22);
+      animation: playFloat 2.4s ease-in-out infinite;
+    }
+
+    .splash-play-btn:active {
+      transform: translate(-50%, calc(-50% + 4px));
+      box-shadow: 0 3px 0 #1b1914;
+    }
+
+    /* LINKED MENU & GAME BACKGROUNDS */
+    .app-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background: linear-gradient(180deg, #fdf5cb 0%, #c9f1df 100%);
+      pointer-events: none;
+    }
+
+    body.dark .app-bg-layer {
+      background: linear-gradient(180deg, #0d1624 0%, #0f2523 100%);
+    }
+
+    .app-bg-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    body.dark .app-bg-img { filter: brightness(0.45) saturate(0.9); }
+
+    @keyframes playFloat {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, calc(-50% - 6px)) scale(1.03); }
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* TOASTS AND ERRORS */
+    .toast-host {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 480px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 80;
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      background: var(--card-solid);
+      color: var(--text);
+      border: 3px solid var(--honey);
+      border-radius: 18px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      animation: slideDown 0.25s ease;
+    }
+
+    .toast.err { border-color: var(--no-bd); background: var(--no-bg); }
+    .toast.ok { border-color: var(--ok-bd); background: var(--ok-bg); }
+
+    .toast-close {
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    /* START SCREEN (MOBILE SAFE ZONE 17%-86% & DESKTOP SAFE ZONE 72%) */
+    .home-stage {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(90px, 16.5dvh, 134px) 14px clamp(72px, 13.5dvh, 110px);
+    }
+
+    .home-shell {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hero-sub {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .home-grid {
+      width: 100%;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 14px;
+    }
+
+    @media (min-width: 768px) and (orientation: landscape), (min-width: 900px) {
+      .home-stage {
+        padding: clamp(24px, 4dvh, 44px) 18px;
+      }
+      .home-shell {
+        max-width: min(70vw, 860px);
+      }
+      .home-grid {
+        display: grid;
+        grid-template-columns: 1.25fr 0.95fr;
+        gap: 16px;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius: var(--radius);
+      border: 3px solid var(--card-bd);
+      border-bottom: 8px solid var(--card-shelf);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sec-title {
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--honey-deep);
+      font-weight: 700;
+      margin: 0 0 7px;
+    }
+
+    body.dark .sec-title { color: var(--honey); }
+
+    .system-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .sys-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      gap: 2px;
+      padding: 10px 12px;
+    }
+
+    .sys-btn small {
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.74rem;
+      opacity: 0.85;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .lvl-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .cat-grid {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+
+    .cat-grid .choice-btn {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+
+    @media (min-width: 768px) {
+      .cat-grid { flex-wrap: wrap; overflow-x: visible; }
+    }
+
+    .choice-btn {
+      min-height: 44px;
+      padding: 7px 11px;
+      border-radius: 15px;
+      border: 2px solid var(--card-bd);
+      border-bottom: 4px solid var(--card-shelf);
+      background: var(--soft);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--honey-deep); }
+    .choice-btn.active {
+      background: linear-gradient(180deg, var(--honey-hi) 0%, var(--honey) 100%);
+      border-color: var(--ink);
+      border-bottom-color: var(--ink);
+      color: #1c1917;
+      transform: translateY(-1px);
+    }
+    .choice-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .pool-note {
+      font-family: var(--font-script);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--soft-2);
+      border: 2px dashed var(--card-bd);
+      border-radius: 14px;
+      padding: 9px 12px;
+      text-align: center;
+    }
+
+    .play-btn {
+      position: relative;
+      overflow: hidden;
+      min-height: 60px;
+      width: 100%;
+      border-radius: 999px;
+      border: 3px solid var(--ink);
+      background: linear-gradient(180deg, var(--honey-hi) 0%, var(--honey) 100%);
+      color: #1c1917;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 var(--ink);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .play-btn::after {
+      content: "";
+      position: absolute;
+      top: -20%;
+      left: -40%;
+      width: 35%;
+      height: 140%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      transform: skewX(-24deg);
+      animation: shimmerSweep 3.8s ease-in-out infinite;
+    }
+
+    .play-btn:hover { transform: translateY(-2px); }
+    .play-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+
+    .stats-trio {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-tile {
+      background: var(--soft);
+      border: 2px solid var(--card-bd);
+      border-bottom: 5px solid var(--card-shelf);
+      border-radius: 18px;
+      padding: 11px 6px;
+      text-align: center;
+    }
+
+    .stat-num { font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; display: block; }
+    .stat-lbl { font-size: 0.74rem; color: var(--muted); font-weight: 800; }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .mini-btn {
+      min-height: 42px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 2px solid var(--card-bd);
+      border-bottom: 4px solid var(--card-shelf);
+      background: var(--soft);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .mini-btn:hover { transform: translateY(-2px); }
+    .mini-btn:active { transform: translateY(1px); }
+
+    /* GAME SCREEN */
+    .game-wrap {
+      position: relative;
+      z-index: 2;
+      max-width: 900px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: 12px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      animation: fadeUp 0.35s ease;
+    }
+
+    .hud {
+      background: var(--card);
+      border: 3px solid var(--card-bd);
+      border-bottom: 6px solid var(--card-shelf);
+      border-radius: 22px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: var(--soft);
+      border: 2px solid var(--card-bd);
+      border-radius: 13px;
+      padding: 5px 10px;
+      font-weight: 900;
+      font-size: 0.88rem;
+      transition: transform 0.2s ease;
+    }
+
+    .stat-pill.hot {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border-color: #f59e0b;
+      color: #92400e;
+      animation: pulseGlow 1.1s ease-in-out infinite;
+    }
+
+    .stat-pill.bump { animation: streakPop 0.35s ease; }
+
+    .prog-track {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .prog-bar {
+      position: relative;
+      flex: 1;
+      height: 15px;
+      background: var(--soft-2);
+      border: 2px solid var(--card-bd);
+      border-radius: 999px;
+      overflow: visible;
+    }
+
+    .prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--honey));
+      transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bee-fly {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -58%);
+      font-size: 1.45rem;
+      filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.2));
+      transition: left 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .board {
+      background: var(--card);
+      border: 3px solid var(--card-bd);
+      border-bottom: 8px solid var(--card-shelf);
+      border-radius: 28px;
+      padding: 16px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stage-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cat-tag {
+      background: var(--sky);
+      border: 2px solid rgba(2, 132, 199, 0.25);
+      color: var(--text);
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 900;
+    }
+
+    .pic-box {
+      position: relative;
+      width: 100%;
+      min-height: 154px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, var(--sky) 0%, transparent 72%);
+      border-radius: 22px;
+    }
+
+    .emoji-pic {
+      font-size: clamp(98px, 18vw, 144px);
+      line-height: 1;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.12));
+      animation: popSpring 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .img-pic {
+      width: 144px;
+      height: 144px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: popSpring 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .img-pic img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 14px; }
+
+    .audio-btns {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 7px;
+    }
+
+    .round-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 50%;
+      border: 2.5px solid var(--ink);
+      background: linear-gradient(180deg, var(--honey-hi), var(--honey));
+      color: #1c1917;
+      font-size: 1.12rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.1s ease;
+    }
+
+    .round-btn:hover { transform: translateY(-2px); }
+    .round-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+    .clue-pill {
+      font-family: var(--font-script);
+      background: var(--soft);
+      border: 2px solid var(--card-bd);
+      border-radius: 16px;
+      padding: 8px 16px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      max-width: 620px;
+    }
+
+    .slots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      margin: 2px 0;
+    }
+
+    .slot {
+      width: clamp(34px, 8vw, 56px);
+      height: clamp(44px, 9.8vw, 66px);
+      border-radius: 15px;
+      border: 3px solid var(--card-bd);
+      border-bottom: 7px solid var(--card-shelf);
+      background: var(--card-solid);
+      font-size: clamp(1.25rem, 4.2vw, 1.95rem);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .slot.active-cursor {
+      border-color: var(--sky-bd);
+      border-style: dashed;
+      animation: cursorPulse 1.2s ease-in-out infinite;
+    }
+
+    .slot.filled { border-color: #64748b; animation: tilePop 0.2s ease; }
+    .slot.clue, .slot.fixed-gap { background: linear-gradient(180deg, var(--honey-hi), var(--honey)); border-color: var(--ink); color: #1c1917; }
+    .slot.hinted { background: var(--sky); border-color: var(--sky-bd); }
+    .slots.ok .slot {
+      background: var(--ok-bg);
+      border-color: var(--ok-bd);
+      animation: winWave 0.5s ease calc(var(--i, 0) * 55ms);
+    }
+    .slots.no { animation: shakeX 0.4s ease; }
+    .slots.no .slot:not(.clue):not(.hinted):not(.fixed-gap) { background: var(--no-bg); border-color: var(--no-bd); }
+
+    .scramble-tray {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--soft-2);
+      border: 2px dashed var(--card-bd);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 580px;
+    }
+
+    .tile-chip {
+      min-width: 44px;
+      min-height: 46px;
+      padding: 0 10px;
+      border-radius: 13px;
+      border: 2.5px solid var(--ink);
+      border-bottom: 5px solid var(--ink);
+      background: linear-gradient(180deg, #fffdf7, #fef3c7);
+      color: #1c1917;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .tile-chip:hover:not(:disabled) { transform: translateY(-3px) rotate(-2deg); }
+    .tile-chip.used { opacity: 0.28; transform: scale(0.9); cursor: default; border-bottom-width: 2.5px; }
+
+    .msg {
+      font-family: var(--font-script);
+      min-height: 30px;
+      padding: 5px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      text-align: center;
+    }
+
+    .msg.ok { color: var(--ok-bd); }
+    .msg.err { color: var(--no-bd); }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .act {
+      min-height: 46px;
+      border-radius: 15px;
+      border: 2px solid var(--card-bd);
+      border-bottom: 4px solid var(--card-shelf);
+      background: var(--soft);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-weight: 900;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .act:hover:not(:disabled) { transform: translateY(-2px); }
+    .act:disabled { opacity: 0.45; cursor: not-allowed; }
+    .act.check {
+      background: linear-gradient(180deg, #34d399, var(--emerald));
+      border-color: var(--emerald-deep);
+      border-bottom-color: var(--emerald-deep);
+      color: #ffffff;
+    }
+
+    /* KEYBOARD */
+    .kb {
+      background: var(--card);
+      border: 3px solid var(--card-bd);
+      border-bottom: 6px solid var(--card-shelf);
+      border-radius: 22px;
+      padding: 10px 6px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kb-row { display: flex; justify-content: center; gap: 5px; }
+
+    .key {
+      flex: 1;
+      max-width: 54px;
+      min-width: 26px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 2px solid var(--card-bd);
+      border-bottom: 5px solid var(--card-shelf);
+      background: var(--card-solid);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.08rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+
+    .key:active, .key.pressed {
+      transform: translateY(3px);
+      border-bottom-width: 2px;
+      background: var(--honey);
+      border-color: var(--ink);
+      color: #1c1917;
+    }
+
+    .key.del {
+      flex: 1.5;
+      max-width: 80px;
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #fca5a5;
+      border-bottom-color: #ef4444;
+    }
+
+    /* MODALS */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 18, 28, 0.76);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .modal-card {
+      background: var(--card-solid);
+      color: var(--text);
+      border: 4px solid var(--honey);
+      border-bottom: 9px solid var(--honey-deep);
+      border-radius: 28px;
+      padding: 24px 18px;
+      width: 100%;
+      max-width: 500px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      text-align: center;
+      box-shadow: var(--shadow);
+      animation: popSpring 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .book-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+      text-align: center;
+    }
+
+    .book-item {
+      background: var(--soft);
+      border: 2px solid var(--card-bd);
+      border-radius: 14px;
+      padding: 8px 6px;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    .book-item.done { border-color: var(--ok-bd); background: var(--ok-bg); }
+
+    .missed-list {
+      text-align: left;
+      background: var(--soft);
+      border: 2px solid var(--card-bd);
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin: 12px 0;
+    }
+
+    .missed-list ul { margin: 6px 0 0; padding-left: 18px; }
+
+    /* ANIMATIONS AND ACCESSIBILITY */
+    body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media (max-width: 767px) {
+      .system-grid { grid-template-columns: 1fr 1fr; }
+      .lvl-grid { grid-template-columns: repeat(2, 1fr); }
+      .actions { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @keyframes hiveDrift {
+      from { background-position: 0 0; }
+      to { background-position: 56px 96px; }
+    }
+    @keyframes floatOrbit {
+      0%, 100% { transform: translateY(0) rotate(-4deg) scale(1); }
+      50% { transform: translateY(-18px) rotate(5deg) scale(1.06); }
+    }
+    @keyframes beeFlight {
+      0%, 100% { transform: translateY(0) rotate(-5deg); }
+      50% { transform: translateY(-8px) rotate(6deg); }
+    }
+    @keyframes shimmerSweep {
+      0%, 60% { left: -45%; }
+      100% { left: 130%; }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popSpring {
+      0% { transform: scale(0.72); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes tilePop {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    @keyframes cursorPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    @keyframes winWave {
+      0%, 100% { transform: translateY(0); }
+      45% { transform: translateY(-12px); }
+    }
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 7px rgba(245, 158, 11, 0); }
+    }
+    @keyframes streakPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+
+    /* SERVER WAKEUP, RANK BADGES, LEADERBOARD & AUTH */
+    .wake-bar {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card-solid);
+      border: 2.5px solid var(--honey);
+      border-radius: 18px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .wake-meter {
+      height: 8px;
+      background: var(--soft-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .wake-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--honey), var(--emerald));
+      transition: width 0.5s linear;
+    }
+
+    .account-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--soft-2);
+      border: 2px solid var(--card-bd);
+      border-radius: 16px;
+      padding: 9px 12px;
+    }
+
+    .account-meta { text-align: left; min-width: 0; }
+    .account-name { font-family: var(--font-display); font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .account-sub { font-size: 0.76rem; color: var(--muted); font-weight: 800; }
+
+    .rank-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--soft);
+      border: 2.5px solid var(--rank-color, var(--card-bd));
+      border-bottom: 5px solid var(--rank-color, var(--card-shelf));
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: 0 8px 22px var(--rank-glow, rgba(0, 0, 0, 0.08));
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .rank-svg-wrap {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rank-svg-mini { width: 32px; height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .rank-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    .rank-svg .svg-spin { transform-origin: 32px 32px; animation: svgSpin 11s linear infinite; }
+    .rank-svg .svg-spin-rev { transform-origin: 32px 32px; animation: svgSpinRev 8s linear infinite; }
+    .rank-svg .svg-pulse { transform-origin: 32px 32px; animation: svgPulse 2.4s ease-in-out infinite; }
+    .rank-svg .svg-float { animation: svgFloat 2.8s ease-in-out infinite; }
+
+    @keyframes svgSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes svgSpinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes svgPulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.09); opacity: 1; } }
+    @keyframes svgFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+
+    .rank-info { flex: 1; text-align: left; min-width: 0; }
+    .rank-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .rank-title { font-family: var(--font-display); font-size: 1.04rem; font-weight: 700; color: var(--rank-color, var(--text)); }
+    .rank-div { font-size: 0.72rem; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: var(--soft-2); color: var(--muted); }
+    .rank-nums { font-size: 0.8rem; font-weight: 800; color: var(--muted); margin: 2px 0 6px; }
+
+    .rank-prog-bar { height: 8px; background: var(--soft-2); border-radius: 999px; overflow: hidden; }
+    .rank-prog-fill { height: 100%; background: var(--rank-color, var(--honey)); transition: width 0.45s ease; }
+
+    .tool-btn-wide { grid-column: span 2; }
+
+    .delta-pill {
+      display: inline-block;
+      margin: 6px 0 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .delta-pill.up { background: var(--ok-bg); color: var(--ok-bd); border: 2px solid var(--ok-bd); }
+    .delta-pill.down { background: var(--no-bg); color: var(--no-bd); border: 2px solid var(--no-bd); }
+
+    .lb-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
+    .lb-list { display: flex; flex-direction: column; gap: 8px; text-align: left; max-height: 52dvh; overflow-y: auto; }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 15px;
+      background: var(--soft);
+      border: 2px solid var(--card-bd);
+    }
+
+    .lb-row.me { border-color: var(--honey-deep); background: var(--sky); }
+    .lb-pos { font-family: var(--font-display); font-size: 1rem; font-weight: 700; min-width: 28px; text-align: center; }
+    .lb-name { font-weight: 900; font-size: 0.92rem; }
+    .lb-sub { font-size: 0.76rem; font-weight: 800; }
+    .lb-rp { margin-left: auto; font-family: var(--font-display); font-weight: 700; font-size: 0.98rem; text-align: right; }
+
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .auth-form { display: flex; flex-direction: column; gap: 9px; text-align: left; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field-inp {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 13px;
+      border: 2px solid var(--card-bd);
+      background: var(--soft);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+    .field-inp:focus { outline: 2.5px solid var(--focus); border-color: var(--focus); }
+    .auth-msg { font-size: 0.86rem; font-weight: 800; min-height: 20px; text-align: center; color: var(--no-bd); }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+  <div id="toastHost" class="toast-host" aria-live="polite"></div>
+
+  <!-- STAGE 1: LOADING SCREEN -->
+  <section id="loadingScreen" class="loading-stage" aria-label="Loading Game">
+    <video id="loadingVideo" class="loading-video" autoplay muted loop playsinline preload="auto"></video>
+    <img id="loadingImg" class="loading-video hidden" alt="" />
+    <div class="loading-brand" aria-hidden="true">
+      <div class="loading-brand-icon">🐝</div>
+      <div class="loading-brand-title">Spell Bee</div>
+    </div>
+    <div class="loading-overlay">
+      <div id="loadStatusTxt" class="load-status">Connecting to Hive...</div>
+      <div class="load-bar">
+        <div id="loadFill" class="load-fill"></div>
+      </div>
+      <button type="button" id="loadRetryBtn" class="load-retry-btn hidden">Retry Loading</button>
+    </div>
+  </section>
+
+  <!-- STAGE 2: 1:1 PLAY SPLASH SCREEN -->
+  <section id="playScreen" class="play-stage hidden" aria-label="Play Screen">
+    <div class="play-frame-1x1">
+      <div id="playFallbackBrand" class="play-fallback-brand" aria-hidden="true">
+        <div>🐝</div>
+        <div>Spell Bee</div>
+      </div>
+      <img id="playBgImg" class="play-bg-img hidden" alt="Spell Bee" />
+      <video id="playBgVideo" class="play-bg-img hidden" autoplay muted loop playsinline preload="auto"></video>
+      <button type="button" id="splashPlayBtn" class="splash-play-btn">▶ PLAY</button>
+    </div>
+  </section>
+
+  <!-- LINKED BACKGROUNDS LAYER (MAIN MENU + GAME) -->
+  <div id="appBgLayer" class="app-bg-layer hidden" aria-hidden="true">
+    <img id="menuBgImg" class="app-bg-img hidden" alt="" />
+    <video id="menuBgVideo" class="app-bg-img hidden" autoplay muted loop playsinline preload="auto"></video>
+  </div>
+
+  <!-- STAGE 3: START SCREEN -->
+  <main id="startScreen" class="home-stage hidden">
+    <div class="home-shell">
+      <div class="home-grid">
+        <section class="card" aria-label="Game Setup">
+          <div>
+            <p class="sec-title">1. Spelling System</p>
+            <div class="system-grid">
+              <button type="button" class="choice-btn sys-btn active" data-sys="classic">
+                <span>✍️ Classic</span>
+                <small>First letter clue</small>
+              </button>
+              <button type="button" class="choice-btn sys-btn" data-sys="scramble">
+                <span>🧩 Scramble</span>
+                <small>Tap mixed tiles</small>
+              </button>
+              <button type="button" class="choice-btn sys-btn" data-sys="gaps">
+                <span>🕳️ Gaps</span>
+                <small>Fill hidden letters</small>
+              </button>
+              <button type="button" class="choice-btn sys-btn" data-sys="audio">
+                <span>🎧 Audio Bee</span>
+                <small>Blind listen &amp; spell</small>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <p class="sec-title">2. Game Mode</p>
+            <div class="mode-grid">
+              <button type="button" class="choice-btn mode-btn active" data-mode="adventure">🏆 Ranked</button>
+              <button type="button" class="choice-btn mode-btn" data-mode="free">🌈 Free</button>
+              <button type="button" class="choice-btn mode-btn" data-mode="practice" id="practiceModeBtn">🎯 Practice (0)</button>
+            </div>
+          </div>
+
+          <div id="levelSection">
+            <p class="sec-title">3. Level (1–6)</p>
+            <div class="lvl-grid">
+              <button type="button" class="choice-btn lvl-btn active" data-lvl="1">Lvl 1<br><small>3-4 letters</small></button>
+              <button type="button" class="choice-btn lvl-btn" data-lvl="2">Lvl 2<br><small>5 letters</small></button>
+              <button type="button" class="choice-btn lvl-btn" data-lvl="3">Lvl 3<br><small>6 letters</small></button>
+              <button type="button" class="choice-btn lvl-btn" data-lvl="4">Lvl 4<br><small>7 letters</small></button>
+              <button type="button" class="choice-btn lvl-btn" data-lvl="5">Lvl 5<br><small>8-9 letters</small></button>
+              <button type="button" class="choice-btn lvl-btn" data-lvl="6">Lvl 6<br><small>10+ letters</small></button>
+            </div>
+          </div>
+
+          <div id="catSection">
+            <p class="sec-title">4. Topic</p>
+            <div id="catGrid" class="cat-grid"></div>
+          </div>
+
+          <div id="poolInfo" class="pool-note">Loading words...</div>
+        </section>
+
+        <section class="card" aria-label="Progress and Controls">
+          <div class="account-bar">
+            <div class="account-meta">
+              <div class="account-name" id="playerNameTxt">🐝 Guest Mode</div>
+              <div class="account-sub" id="playerMetaTxt">Log in to save rank &amp; words</div>
+            </div>
+            <button type="button" id="authActionBtn" class="mini-btn">🔑 Log In</button>
+          </div>
+
+          <div id="rankCard" class="rank-card">
+            <div id="rankSvgHost" class="rank-svg-wrap" aria-hidden="true"></div>
+            <div class="rank-info">
+              <div class="rank-title-row">
+                <span id="rankTitleTxt" class="rank-title">Newbie</span>
+                <span id="rankDivTxt" class="rank-div">Div 2/3</span>
+              </div>
+              <div class="rank-nums"><span id="rankRatingTxt">800 RP</span> · <span id="rankNextTxt">400 RP to Pupil</span></div>
+              <div class="rank-prog-bar"><div id="rankProgFill" class="rank-prog-fill" style="width: 40%;"></div></div>
+            </div>
+          </div>
+
+          <button type="button" id="playBtn" class="play-btn">🐝 Start Quest</button>
+
+          <div class="stats-trio">
+            <div class="stat-tile">
+              <span class="stat-num" id="statBest">0</span>
+              <span class="stat-lbl">🏆 Best</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-num" id="statSolved">0</span>
+              <span class="stat-lbl">📘 Solved</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-num" id="statStreak">0</span>
+              <span class="stat-lbl">🔥 Streak</span>
+            </div>
+          </div>
+
+          <div id="systemDesc" class="pool-note">Classic Spell: First letter is shown to guide you.</div>
+
+          <div class="tool-grid">
+            <button type="button" id="soundStartBtn" class="mini-btn">🔊 Sound: ON</button>
+            <button type="button" id="themeStartBtn" class="mini-btn">🌙 Dark Mode</button>
+            <button type="button" id="motionStartBtn" class="mini-btn">✨ Motion: ON</button>
+            <button type="button" id="wordBookBtn" class="mini-btn">📖 Word Book</button>
+            <button type="button" id="leaderboardBtn" class="mini-btn tool-btn-wide">🏅 Ranked Leaderboard</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- GAME SCREEN -->
+  <section id="gameScreen" class="game-wrap hidden" aria-label="Game Screen">
+    <header class="hud">
+      <div class="hud-top">
+        <div class="hud-group">
+          <button type="button" id="homeBtn" class="mini-btn" aria-label="Back to Home">🏠 Home</button>
+          <span class="stat-pill" id="modeBadge">🏆 Adventure</span>
+          <span class="stat-pill" id="sysBadge">✍️ Classic</span>
+        </div>
+        <div class="hud-group">
+          <div class="stat-pill">⭐ <span id="scoreVal">0</span></div>
+          <div class="stat-pill" id="streakPill">🔥 <span id="streakVal">0</span></div>
+          <div class="stat-pill" id="livesVal">🐝🐝🐝</div>
+          <button type="button" id="soundGameBtn" class="mini-btn" aria-label="Toggle Sound">🔊</button>
+          <button type="button" id="themeGameBtn" class="mini-btn" aria-label="Toggle Theme">🌙</button>
+        </div>
+      </div>
+
+      <div class="prog-track">
+        <strong id="lvlBadge">Level 1</strong>
+        <div class="prog-bar">
+          <div id="progFill" class="prog-fill" style="width: 10%"></div>
+          <span id="beeMarker" class="bee-fly" style="left: 10%" aria-hidden="true">🐝</span>
+        </div>
+        <strong id="progText">1/10</strong>
+      </div>
+    </header>
+
+    <div class="board">
+      <div class="stage-top">
+        <span id="catBadge" class="cat-tag">🐾 Animals</span>
+        <span id="triesBadge" class="cat-tag">Tries left: 3</span>
+      </div>
+
+      <div class="pic-box">
+        <div id="picDisplay" class="emoji-pic" role="img" aria-label="Word picture">🐱</div>
+        <div class="audio-btns">
+          <button type="button" id="speakBtn" class="round-btn" title="Hear word" aria-label="Hear word">🔊</button>
+          <button type="button" id="slowBtn" class="round-btn" title="Hear slowly" aria-label="Hear word slowly">🐢</button>
+        </div>
+      </div>
+
+      <div id="clueText" class="clue-pill">Clue appears here</div>
+      <div id="slotsRow" class="slots" aria-label="Letter slots"></div>
+      <div id="scrambleTray" class="scramble-tray hidden" aria-label="Scrambled letter tiles"></div>
+      <div id="feedback" class="msg" role="status" aria-live="polite">Spell the word!</div>
+
+      <div class="actions">
+        <button type="button" id="hintBtn" class="act">💡 Hint</button>
+        <button type="button" id="skipBtn" class="act">⏭️ Skip</button>
+        <button type="button" id="clearBtn" class="act">🔄 Clear</button>
+        <button type="button" id="checkBtn" class="act check">✅ Check</button>
+      </div>
+    </div>
+
+    <div id="keyboard" class="kb" role="group" aria-label="On-screen keyboard"></div>
+  </section>
+
+  <!-- WORD BOOK MODAL -->
+  <div id="bookModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+    <div class="modal-card">
+      <h2 id="bookTitle">📖 Word Book</h2>
+      <p id="bookSummary" class="hero-sub"></p>
+      <div id="bookList" class="book-grid"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button type="button" id="resetProgressBtn" class="mini-btn" style="flex:1;">🗑️ Reset Progress</button>
+        <button type="button" id="closeBookBtn" class="play-btn" style="flex:1;min-height:44px;font-size:1rem;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL UP MODAL -->
+  <div id="levelModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="levelTitle">
+    <div class="modal-card">
+      <div style="font-size:3rem;">🎉🐝</div>
+      <h2 id="levelTitle">Level Complete!</h2>
+      <p id="levelMsg"></p>
+      <button type="button" id="continueLvlBtn" class="play-btn" style="margin-bottom:8px;">Next Level ▶</button>
+      <button type="button" id="lvlHomeBtn" class="mini-btn" style="width:100%;">🏠 Back to Home</button>
+    </div>
+  </div>
+
+  <!-- RESULT MODAL -->
+  <div id="resultModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+    <div class="modal-card">
+      <div style="font-size:3rem;">🏆🐝</div>
+      <h2 id="resTitle">Great Job!</h2>
+      <p id="resSummary"></p>
+      <div id="ratingResultBox" class="hidden"></div>
+      <div id="missedBox" class="missed-list hidden"></div>
+      <button type="button" id="practiceMissedBtn" class="mini-btn hidden" style="width:100%;margin-bottom:8px;background:var(--honey);color:#111;">🎯 Practice Missed Words</button>
+      <button type="button" id="againBtn" class="play-btn" style="margin-bottom:8px;">🔄 Play Again</button>
+      <button type="button" id="resHomeBtn" class="mini-btn" style="width:100%;">🏠 Home</button>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD MODAL -->
+  <div id="lbModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+    <div class="modal-card">
+      <h2 id="lbTitle">🏅 Ranked Leaderboard</h2>
+      <div class="lb-tabs">
+        <button type="button" id="lbGlobalBtn" class="choice-btn active">🌍 Global</button>
+        <button type="button" id="lbClassBtn" class="choice-btn">🏫 My Class</button>
+      </div>
+      <div id="lbBody" class="lb-list"></div>
+      <button type="button" id="closeLbBtn" class="play-btn" style="margin-top:12px;min-height:46px;font-size:1rem;">Close</button>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-card">
+      <h2 id="authTitle">🔑 Student Account</h2>
+      <p id="authBanner" class="hero-sub" style="margin-bottom:10px;">Sign in with your SHIKKHA account to sync rank &amp; words</p>
+
+      <div class="auth-tabs" id="authTabBar">
+        <button type="button" id="tabLoginBtn" class="choice-btn active">Log In</button>
+        <button type="button" id="tabRegBtn" class="choice-btn">New Student</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <input id="loginEmail" type="email" class="field-inp" placeholder="Student Email" required autocomplete="email" />
+        <input id="loginPass" type="password" class="field-inp" placeholder="Password" required autocomplete="current-password" />
+        <button type="submit" id="loginSubmitBtn" class="play-btn" style="min-height:48px;font-size:1.05rem;">Log In &amp; Sync</button>
+      </form>
+
+      <form id="regForm" class="auth-form hidden">
+        <input id="regName" type="text" class="field-inp" placeholder="Student Name" required />
+        <div class="field-row">
+          <input id="regAge" type="number" min="5" max="15" class="field-inp" placeholder="Age" required />
+          <select id="regClass" class="field-inp" required>
+            <option value="1">Class 1</option>
+            <option value="2">Class 2</option>
+            <option value="3">Class 3</option>
+            <option value="4">Class 4</option>
+            <option value="5">Class 5</option>
+          </select>
+        </div>
+        <input id="regSchool" type="text" class="field-inp" placeholder="School Name" required />
+        <input id="regEmail" type="email" class="field-inp" placeholder="Email" required autocomplete="email" />
+        <input id="regPass" type="password" class="field-inp" placeholder="Create Password (6+ chars)" required minlength="6" />
+        <button type="submit" id="regSubmitBtn" class="play-btn" style="min-height:48px;font-size:1.05rem;">Send Verification Code</button>
+      </form>
+
+      <form id="verifyForm" class="auth-form hidden">
+        <p id="verifyEmailTxt" class="pool-note" style="margin: 0;"></p>
+        <input id="verifyCode" type="text" class="field-inp" placeholder="Enter Email Verification Code" required />
+        <button type="submit" id="verifySubmitBtn" class="play-btn" style="min-height: 48px; font-size: 1.05rem;">Verify &amp; Enter</button>
+        <button type="button" id="verifyBackBtn" class="mini-btn" style="width: 100%;">← Back</button>
+      </form>
+
+      <div id="authWakeBar" class="pool-note hidden" style="margin-top:8px;">Waking up server... (0s / 30s)</div>
+      <div id="authMsg" class="auth-msg" style="margin-top:8px;"></div>
+      <button type="button" id="closeAuthBtn" class="mini-btn" style="width:100%;margin-top:8px;">Play Offline / Close</button>
+    </div>
+  </div>
+
+  <script>
+    /* CONFIG AND WORD BANK */
+    const API_BASE = "https://learnbee-jfcw.onrender.com";
+    const TOKEN_KEY = "shikkha_spellbee_token";
+    const STORAGE_KEY = "spell_bee_v4_save";
+    const DB_CACHE_KEY = "spell_bee_v4_db_cache";
+    let ROUND_SIZE = 10;
+    let MAX_LIVES = 3;
+    let MAX_ATTEMPTS = 3;
+    let MAX_HINTS_PER_WORD = 2;
+    const MAX_LEVEL = 6;
+
+    const SPELLING_SYSTEMS = {
+      classic: { badge: "✍️ Classic", desc: "Classic Spell: First letter is shown to guide you." },
+      scramble: { badge: "🧩 Scramble", desc: "Scramble Tiles: Tap mixed letter tiles in the right order." },
+      gaps: { badge: "🕳️ Gaps", desc: "Missing Letters: Some letters appear — fill the missing gaps." },
+      audio: { badge: "🎧 Audio Bee", desc: "Audio Bee: No letter clues! Listen carefully and spell blind." }
+    };
+
+    let CATEGORIES = [{ id: "all", label: "All Topics", icon: "🌟" }];
+    const RAW_WORD_BANK = [];
+
+    const KEY_ROWS = [
+      ["Q","W","E","R","T","Y","U","I","O","P"],
+      ["A","S","D","F","G","H","J","K","L"],
+      ["Z","X","C","V","B","N","M","⌫"]
+    ];
+
+    /* HELPERS AND ERROR HANDLING */
+    function el(id) {
+      const node = document.getElementById(id);
+      if (!node) console.warn("Missing DOM element:", id);
+      return node;
+    }
+
+    function showToast(message, type = "info", duration = 3400) {
+      const host = el("toastHost");
+      if (!host) return;
+      const box = document.createElement("div");
+      box.className = `toast ${type}`;
+      box.setAttribute("role", "alert");
+
+      const txt = document.createElement("span");
+      txt.textContent = message;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "toast-close";
+      btn.setAttribute("aria-label", "Dismiss message");
+      btn.textContent = "✕";
+      btn.addEventListener("click", () => box.remove());
+
+      box.append(txt, btn);
+      host.appendChild(box);
+      if (duration > 0) setTimeout(() => box.remove(), duration);
+    }
+
+    function isSafeMediaUrl(val) {
+      if (typeof val !== "string") return false;
+      const s = val.trim();
+      if (!s || /^(javascript|vbscript|data:text):/i.test(s)) return false;
+      return (
+        /^(https?:\/\/|\/|\.\/|\.\.\/|blob:|data:(image|video|audio)\/)/i.test(s) ||
+        /\.(png|jpe?g|gif|webp|svg|avif|apng|bmp|ico|jfif|tiff?|heic|heif|mp4|webm|mov|m4v|ogv|ogg|mkv|3gp|avi|flv|m3u8|mp3|wav|m4a|aac|flac|opus)(\?.*|#.*)?$/i.test(s)
+      );
+    }
+
+    function validateWordBank(rawList) {
+      if (!Array.isArray(rawList)) return { valid: [], skipped: 0 };
+      const seen = new Set();
+      const valid = [];
+      let skipped = 0;
+
+      for (const item of rawList) {
+        if (!item || typeof item.word !== "string") {
+          skipped += 1;
+          continue;
+        }
+        const cleanWord = item.word.trim().toLowerCase();
+        if (!/^[a-z]{2,24}$/.test(cleanWord) || seen.has(cleanWord)) {
+          skipped += 1;
+          continue;
+        }
+        seen.add(cleanWord);
+
+        const lvl = Math.min(MAX_LEVEL, Math.max(1, parseInt(item.level, 10) || 1));
+        const catOk = CATEGORIES.some((c) => c.id === item.category && c.id !== "all");
+        const category = catOk ? item.category : "all";
+        const image = typeof item.image === "string" && item.image.trim()
+          ? item.image.trim()
+          : "🐝";
+        const clue = typeof item.clue === "string" ? item.clue.trim() : "";
+        const audioUrl = typeof item.audio_url === "string" && isSafeMediaUrl(item.audio_url)
+          ? item.audio_url.trim()
+          : "";
+
+        valid.push({
+          word: cleanWord,
+          image,
+          level: lvl,
+          category,
+          clue,
+          audio_url: audioUrl
+        });
+      }
+      return { valid, skipped };
+    }
+
+    const bankCheck = validateWordBank(RAW_WORD_BANK);
+    let WORD_BANK = bankCheck.valid;
+
+    /* RANK TIERS, SVG BADGES & SERVER BRIDGE */
+    const DEFAULT_TIERS = [
+      { sort_order: 1, title: "Newbie", min_rating: -9999, max_rating: 1199, color_hex: "#64748b", glow_hex: "rgba(100,116,139,0.35)", division: "Div 2/3", icon_key: "spark" },
+      { sort_order: 2, title: "Pupil", min_rating: 1200, max_rating: 1399, color_hex: "#16a34a", glow_hex: "rgba(22,163,74,0.35)", division: "Div 2/3", icon_key: "sprout" },
+      { sort_order: 3, title: "Specialist", min_rating: 1400, max_rating: 1599, color_hex: "#0891b2", glow_hex: "rgba(8,145,178,0.38)", division: "Div 2/3", icon_key: "prism" },
+      { sort_order: 4, title: "Expert", min_rating: 1600, max_rating: 1899, color_hex: "#2563eb", glow_hex: "rgba(37,99,235,0.40)", division: "Div 2", icon_key: "shield" },
+      { sort_order: 5, title: "Candidate Master", min_rating: 1900, max_rating: 2099, color_hex: "#9333ea", glow_hex: "rgba(147,51,234,0.42)", division: "Div 1/2", icon_key: "crown_v" },
+      { sort_order: 6, title: "Master", min_rating: 2100, max_rating: 2299, color_hex: "#ea580c", glow_hex: "rgba(234,88,12,0.42)", division: "Div 1", icon_key: "flare" },
+      { sort_order: 7, title: "International Master", min_rating: 2300, max_rating: 2399, color_hex: "#f97316", glow_hex: "rgba(249,115,22,0.45)", division: "Div 1", icon_key: "comet" },
+      { sort_order: 8, title: "Grandmaster", min_rating: 2400, max_rating: 2599, color_hex: "#dc2626", glow_hex: "rgba(220,38,38,0.45)", division: "Div 1", icon_key: "star_r" },
+      { sort_order: 9, title: "International Grandmaster", min_rating: 2600, max_rating: 2999, color_hex: "#e11d48", glow_hex: "rgba(225,29,72,0.48)", division: "Div 1", icon_key: "nova" },
+      { sort_order: 10, title: "Legendary Grandmaster", min_rating: 3000, max_rating: null, color_hex: "#b91c1c", glow_hex: "rgba(185,28,28,0.55)", division: "Div 1", icon_key: "apex" }
+    ];
+
+    let RANK_TIERS = [...DEFAULT_TIERS];
+
+    function hasBackendUrl() {
+      return /^https?:\/\//i.test(API_BASE) && !API_BASE.includes("your-render-service");
+    }
+
+    function readCookie(name) {
+      try {
+        for (const p of document.cookie.split(";")) {
+          const i = p.indexOf("=");
+          if (i !== -1 && p.slice(0, i).trim() === name) return decodeURIComponent(p.slice(i + 1).trim());
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    function writeCookie(name, val, days = 30) {
+      try {
+        const exp = days > 0 ? `; max-age=${days * 86400}` : "; max-age=0";
+        document.cookie = `${name}=${encodeURIComponent(val || "")}; path=/${exp}; SameSite=Lax`;
+      } catch (e) {}
+    }
+
+    const LOGOUT_FLAG_KEY = "spellbee_logged_out";
+    const PARENT_SYNC_KEY = "spellbee_last_parent_token";
+
+    function getSavedToken() {
+      try {
+        const parentTok = localStorage.getItem("shikkha_token") || readCookie("shikkha_token") || "";
+        const lastParent = localStorage.getItem(PARENT_SYNC_KEY) || "";
+        if (parentTok && parentTok !== lastParent) {
+          localStorage.setItem(PARENT_SYNC_KEY, parentTok);
+          localStorage.removeItem(LOGOUT_FLAG_KEY);
+          localStorage.setItem(TOKEN_KEY, parentTok);
+          writeCookie(TOKEN_KEY, parentTok, 30);
+          return parentTok;
+        }
+        const own = localStorage.getItem(TOKEN_KEY) || readCookie(TOKEN_KEY);
+        if (own) return own;
+        if (localStorage.getItem(LOGOUT_FLAG_KEY) === "1") return "";
+        return parentTok;
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function setSavedToken(tok) {
+      state.token = tok || "";
+      try {
+        const parentTok = localStorage.getItem("shikkha_token") || readCookie("shikkha_token") || "";
+        if (tok) {
+          localStorage.removeItem(LOGOUT_FLAG_KEY);
+          localStorage.setItem(TOKEN_KEY, tok);
+          writeCookie(TOKEN_KEY, tok, 30);
+        } else {
+          localStorage.setItem(LOGOUT_FLAG_KEY, "1");
+          if (parentTok) {
+            localStorage.setItem(PARENT_SYNC_KEY, parentTok);
+          }
+          localStorage.removeItem(TOKEN_KEY);
+          writeCookie(TOKEN_KEY, "", 0);
+        }
+      } catch (e) {}
+    }
+
+    /* INDEXEDDB MEDIA CACHE (ZERO MEDIA RELOAD) */
+    const MEDIA_CACHE = new Map();
+    const MEDIA_KINDS = new Map();
+    let UI_BACKGROUNDS = {};
+
+    function openMediaDB() {
+      return new Promise((resolve) => {
+        if (!("indexedDB" in window)) return resolve(null);
+        try {
+          const req = indexedDB.open("spellbee_media_cache", 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains("blobs")) req.result.createObjectStore("blobs");
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+    }
+
+    async function idbGet(db, key) {
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction("blobs", "readonly");
+          const req = tx.objectStore("blobs").get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+    }
+
+    async function idbPut(db, key, blob) {
+      if (!db || !blob) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction("blobs", "readwrite");
+          tx.objectStore("blobs").put(blob, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (e) { resolve(); }
+      });
+    }
+
+    function detectMediaKindFromUrl(url, hintType = "") {
+      const clean = String(url || "").trim();
+      if (MEDIA_KINDS.has(clean)) return MEDIA_KINDS.get(clean);
+      if (/^data:video\//i.test(clean) || /\.(mp4|webm|mov|m4v|ogv|ogg|mkv|3gp|avi|flv|m3u8)(\?|#|$)/i.test(clean)) {
+        return "video";
+      }
+      if (/^data:image\//i.test(clean) || /\.(png|jpe?g|gif|webp|svg|avif|apng|bmp|ico|jfif|tiff?|heic|heif)(\?|#|$)/i.test(clean)) {
+        return "image";
+      }
+      return hintType === "video" ? "video" : "image";
+    }
+
+    function decodeImageSrc(src, timeoutMs = 12000) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        let done = false;
+
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          img.onload = null;
+          img.onerror = null;
+          resolve(ok);
+        };
+
+        const timer = setTimeout(() => finish(false), timeoutMs);
+
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode()
+              .then(() => finish(true))
+              .catch(() => finish(img.naturalWidth > 0));
+          } else {
+            finish(img.naturalWidth > 0);
+          }
+        };
+
+        img.onerror = () => finish(false);
+        img.src = src;
+      });
+    }
+
+    function decodeVideoSrc(src, timeoutMs = 15000) {
+      return new Promise((resolve) => {
+        const vid = document.createElement("video");
+        let done = false;
+
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          vid.onloadedmetadata = null;
+          vid.onloadeddata = null;
+          vid.oncanplay = null;
+          vid.onerror = null;
+          vid.removeAttribute("src");
+          try { vid.load(); } catch (e) {}
+          resolve(ok);
+        };
+
+        const timer = setTimeout(() => finish(false), timeoutMs);
+        vid.muted = true;
+        vid.defaultMuted = true;
+        vid.playsInline = true;
+        vid.preload = "auto";
+        vid.onloadedmetadata = () => {
+          if (vid.videoWidth > 0) finish(true);
+        };
+        vid.onloadeddata = () => finish(vid.videoWidth > 0 || vid.readyState >= 2);
+        vid.oncanplay = () => finish(vid.videoWidth > 0 || vid.readyState >= 2);
+        vid.onerror = () => finish(false);
+        vid.src = src;
+        try { vid.load(); } catch (e) {}
+      });
+    }
+
+    async function cacheMediaUrl(db, url, hintType = "") {
+      const cleanUrl = String(url || "").trim();
+      if (!isSafeMediaUrl(cleanUrl)) return false;
+      if (MEDIA_CACHE.has(cleanUrl)) return true;
+
+      const explicitImg = /^data:image\//i.test(cleanUrl);
+      const explicitVid = /^data:video\//i.test(cleanUrl);
+      let guess = detectMediaKindFromUrl(cleanUrl, hintType);
+
+      const probeSrc = async (src, preferred, ms) => {
+        if (preferred === "video") {
+          if (await decodeVideoSrc(src, ms)) return "video";
+          if (!explicitVid && await decodeImageSrc(src, Math.min(ms, 8000))) return "image";
+          return null;
+        }
+        if (await decodeImageSrc(src, ms)) return "image";
+        if (!explicitImg && await decodeVideoSrc(src, Math.max(ms, 10000))) return "video";
+        return null;
+      };
+
+      try {
+        const stored = await idbGet(db, cleanUrl);
+        if (stored instanceof Blob && stored.size > 0) {
+          const storedType = String(stored.type || "").toLowerCase();
+          const blobKind = storedType.startsWith("video/") ? "video" : (storedType.startsWith("image/") ? "image" : guess);
+          const objUrl = URL.createObjectURL(stored);
+          const okKind = await probeSrc(objUrl, blobKind, 8000);
+          if (okKind) {
+            MEDIA_CACHE.set(cleanUrl, objUrl);
+            MEDIA_KINDS.set(cleanUrl, okKind);
+            return true;
+          }
+          URL.revokeObjectURL(objUrl);
+        }
+
+        const ctrl = new AbortController();
+        const fetchTimeout = setTimeout(() => ctrl.abort(), guess === "video" ? 15000 : 12000);
+        const res = await fetch(cleanUrl, { mode: "cors", cache: "force-cache", signal: ctrl.signal })
+          .catch(() => null)
+          .finally(() => clearTimeout(fetchTimeout));
+
+        if (res && res.ok) {
+          const ctype = (res.headers.get("content-type") || "").toLowerCase();
+          const clen = parseInt(res.headers.get("content-length") || "0", 10) || 0;
+          if (ctype.startsWith("video/")) guess = "video";
+          else if (ctype.startsWith("image/")) guess = "image";
+
+          if (clen > 25 * 1024 * 1024) {
+            try { res.body?.cancel(); } catch (e) {}
+          } else {
+            const blob = await res.blob();
+            if (blob.size > 0) {
+              const btype = String(blob.type || "").toLowerCase();
+              if (btype.startsWith("video/")) guess = "video";
+              else if (btype.startsWith("image/")) guess = "image";
+              const objUrl = URL.createObjectURL(blob);
+              const okKind = await probeSrc(objUrl, guess, 10000);
+              if (okKind) {
+                if (blob.size <= 25 * 1024 * 1024) await idbPut(db, cleanUrl, blob);
+                MEDIA_CACHE.set(cleanUrl, objUrl);
+                MEDIA_KINDS.set(cleanUrl, okKind);
+                return true;
+              }
+              URL.revokeObjectURL(objUrl);
+            }
+          }
+        }
+      } catch (e) {}
+
+      const directKind = await probeSrc(cleanUrl, guess, 15000);
+      if (directKind) {
+        MEDIA_CACHE.set(cleanUrl, cleanUrl);
+        MEDIA_KINDS.set(cleanUrl, directKind);
+        return true;
+      }
+      return false;
+    }
+
+    function getCachedSrc(url) {
+      const cleanUrl = String(url || "").trim();
+      return MEDIA_CACHE.get(cleanUrl) || cleanUrl;
+    }
+
+    function applyMediaElement(imgEl, vidEl, url, hintType = "", fallbackEl = null) {
+      return new Promise((resolve) => {
+        const cleanUrl = String(url || "").trim();
+
+        const clearHandlers = () => {
+          if (imgEl) {
+            imgEl.onload = null;
+            imgEl.onerror = null;
+          }
+          if (vidEl) {
+            vidEl.onloadedmetadata = null;
+            vidEl.onloadeddata = null;
+            vidEl.oncanplay = null;
+            vidEl.onerror = null;
+          }
+        };
+
+        const hideAll = () => {
+          clearHandlers();
+          if (imgEl) imgEl.classList.add("hidden");
+          if (vidEl) {
+            try { vidEl.pause(); } catch (e) {}
+            vidEl.classList.add("hidden");
+          }
+          if (fallbackEl) fallbackEl.classList.remove("hidden");
+        };
+
+        if (!isSafeMediaUrl(cleanUrl) || (!imgEl && !vidEl)) {
+          hideAll();
+          resolve(false);
+          return;
+        }
+
+        const resolved = getCachedSrc(cleanUrl);
+        let kind = detectMediaKindFromUrl(cleanUrl, hintType);
+        if (kind === "video" && !vidEl && imgEl) kind = "image";
+        if (kind === "image" && !imgEl && vidEl) kind = "video";
+
+        const tryImage = (allowVideoFallback) => {
+          clearHandlers();
+          if (!imgEl) {
+            hideAll();
+            resolve(false);
+            return;
+          }
+          if (vidEl) {
+            try { vidEl.pause(); } catch (e) {}
+            vidEl.classList.add("hidden");
+          }
+
+          if (imgEl.getAttribute("src") === resolved && imgEl.complete && imgEl.naturalWidth > 0) {
+            imgEl.classList.remove("hidden");
+            if (fallbackEl) fallbackEl.classList.add("hidden");
+            MEDIA_KINDS.set(cleanUrl, "image");
+            resolve(true);
+            return;
+          }
+
+          let settled = false;
+          const finish = (ok) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            imgEl.onload = null;
+            imgEl.onerror = null;
+            if (ok) {
+              imgEl.classList.remove("hidden");
+              if (fallbackEl) fallbackEl.classList.add("hidden");
+              MEDIA_KINDS.set(cleanUrl, "image");
+              resolve(true);
+            } else if (allowVideoFallback && vidEl && !/^data:image\//i.test(cleanUrl)) {
+              tryVideo(false);
+            } else {
+              imgEl.classList.add("hidden");
+              if (fallbackEl) fallbackEl.classList.remove("hidden");
+              resolve(false);
+            }
+          };
+
+          const timer = setTimeout(() => finish(false), 12000);
+          imgEl.onload = () => {
+            if (typeof imgEl.decode === "function") {
+              imgEl.decode().then(() => finish(true)).catch(() => finish(imgEl.naturalWidth > 0));
+            } else {
+              finish(imgEl.naturalWidth > 0);
+            }
+          };
+          imgEl.onerror = () => finish(false);
+          imgEl.src = resolved;
+        };
+
+        const tryVideo = (allowImageFallback) => {
+          clearHandlers();
+          if (!vidEl) {
+            hideAll();
+            resolve(false);
+            return;
+          }
+          if (imgEl) imgEl.classList.add("hidden");
+
+          vidEl.muted = true;
+          vidEl.defaultMuted = true;
+          vidEl.loop = true;
+          vidEl.playsInline = true;
+          vidEl.preload = "auto";
+
+          if (vidEl.getAttribute("src") === resolved && (vidEl.readyState >= 2 || (vidEl.readyState >= 1 && vidEl.videoWidth > 0))) {
+            vidEl.classList.remove("hidden");
+            if (fallbackEl) fallbackEl.classList.add("hidden");
+            MEDIA_KINDS.set(cleanUrl, "video");
+            vidEl.play().catch(() => {});
+            resolve(true);
+            return;
+          }
+
+          let settled = false;
+          const finish = (ok) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            vidEl.onloadedmetadata = null;
+            vidEl.onloadeddata = null;
+            vidEl.oncanplay = null;
+            vidEl.onerror = null;
+            if (ok) {
+              vidEl.classList.remove("hidden");
+              if (fallbackEl) fallbackEl.classList.add("hidden");
+              MEDIA_KINDS.set(cleanUrl, "video");
+              vidEl.play().catch(() => {});
+              resolve(true);
+            } else if (allowImageFallback && imgEl && !/^data:video\//i.test(cleanUrl)) {
+              tryImage(false);
+            } else {
+              vidEl.classList.add("hidden");
+              if (fallbackEl) fallbackEl.classList.remove("hidden");
+              resolve(false);
+            }
+          };
+
+          const timer = setTimeout(() => finish(false), 15000);
+          vidEl.onloadedmetadata = () => {
+            if (vidEl.videoWidth > 0) finish(true);
+          };
+          vidEl.onloadeddata = () => finish(vidEl.videoWidth > 0 || vidEl.readyState >= 2);
+          vidEl.oncanplay = () => finish(vidEl.videoWidth > 0 || vidEl.readyState >= 2);
+          vidEl.onerror = () => finish(false);
+          vidEl.src = resolved;
+          try { vidEl.load(); } catch (e) {}
+        };
+
+        if (kind === "video") {
+          tryVideo(!MEDIA_KINDS.has(cleanUrl));
+        } else {
+          tryImage(!MEDIA_KINDS.has(cleanUrl));
+        }
+      });
+    }
+
+    function updateResponsiveBg() {
+      const img = el("menuBgImg");
+      const vid = el("menuBgVideo");
+      if (!img && !vid) return Promise.resolve(false);
+      const isDesktop = window.matchMedia("(min-width: 768px) and (orientation: landscape), (min-width: 900px)").matches;
+      const mob = UI_BACKGROUNDS.menu_bg_mobile || {};
+      const desk = UI_BACKGROUNDS.menu_bg_desktop || {};
+      const mobUrl = String(mob.url || "").trim();
+      const deskUrl = String(desk.url || "").trim();
+      const chosenObj = isDesktop ? (deskUrl ? desk : mob) : (mobUrl ? mob : desk);
+      return applyMediaElement(img, vid, chosenObj.url || "", chosenObj.type || "", null);
+    }
+
+    function resolveTier(rating) {
+      const list = RANK_TIERS.length ? RANK_TIERS : DEFAULT_TIERS;
+      for (const t of list) {
+        const minOk = rating >= Number(t.min_rating);
+        const maxOk = t.max_rating === null || t.max_rating === undefined || rating <= Number(t.max_rating);
+        if (minOk && maxOk) return t;
+      }
+      return rating >= Number(list[list.length - 1].min_rating) ? list[list.length - 1] : list[0];
+    }
+
+    function getNextTier(rating) {
+      const list = RANK_TIERS.length ? RANK_TIERS : DEFAULT_TIERS;
+      return list.find((t) => Number(t.min_rating) > rating) || null;
+    }
+
+    function renderRankBadgeHtml(tier, mini = false) {
+      const imgUrl = tier?.image_url ? String(tier.image_url).trim() : "";
+      if (isSafeMediaUrl(imgUrl)) {
+        const src = getCachedSrc(imgUrl).replace(/"/g, "&quot;");
+        return `<img class="rank-img" src="${src}" alt="${(tier?.title || "Rank").replace(/"/g, "")}" />`;
+      }
+      const c = /^#[0-9a-fA-F]{3,8}$/.test(String(tier?.color_hex || "")) ? tier.color_hex : "#64748b";
+      const cls = mini ? "rank-svg rank-svg-mini" : "rank-svg";
+      const shapes = {
+        spark: `<polygon class="svg-pulse" points="32,8 52,20 52,44 32,56 12,44 12,20" fill="${c}" fill-opacity="0.16" stroke="${c}" stroke-width="3"/><polygon points="32,19 42,32 32,45 22,32" fill="${c}"/>`,
+        sprout: `<polygon points="32,8 52,24 44,52 20,52 12,24" fill="${c}" fill-opacity="0.15" stroke="${c}" stroke-width="3"/><path class="svg-float" d="M20 38 L32 20 L44 38 L32 32 Z" fill="${c}"/>`,
+        prism: `<circle class="svg-spin" cx="32" cy="32" r="24" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="8 6"/><polygon class="svg-pulse" points="32,12 49,32 32,52 15,32" fill="${c}" fill-opacity="0.22" stroke="${c}" stroke-width="3"/><circle cx="32" cy="32" r="5" fill="${c}"/>`,
+        shield: `<path d="M32 7 L52 15 V33 C52 44 42 52 32 57 C22 52 12 44 12 33 V15 Z" fill="${c}" fill-opacity="0.18" stroke="${c}" stroke-width="3"/><path class="svg-pulse" d="M32 17 L41 25 L32 45 L23 25 Z" fill="${c}"/>`,
+        crown_v: `<circle class="svg-spin" cx="32" cy="32" r="25" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="4 6"/><path class="svg-float" d="M14 44 L18 20 L27 30 L32 14 L37 30 L46 20 L50 44 Z" fill="${c}" fill-opacity="0.88" stroke="${c}" stroke-width="2"/>`,
+        flare: `<circle class="svg-spin-rev" cx="32" cy="32" r="24" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="12 5"/><polygon class="svg-pulse" points="32,10 38,24 53,24 41,34 46,49 32,40 18,49 23,34 11,24 26,24" fill="${c}"/>`,
+        comet: `<circle class="svg-spin" cx="32" cy="32" r="25" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="16 6"/><polygon class="svg-float" points="32,10 48,28 32,54 16,28" fill="${c}" fill-opacity="0.25" stroke="${c}" stroke-width="3"/><polygon points="32,19 40,29 32,42 24,29" fill="${c}"/>`,
+        star_r: `<circle class="svg-pulse" cx="32" cy="32" r="24" fill="${c}" fill-opacity="0.14" stroke="${c}" stroke-width="2.5"/><polygon class="svg-spin" points="32,9 37,24 53,24 40,34 45,49 32,40 19,49 24,34 11,24 27,24" fill="${c}"/>`,
+        nova: `<circle class="svg-spin" cx="32" cy="32" r="26" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="10 5"/><circle class="svg-spin-rev" cx="32" cy="32" r="19" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="6 5"/><polygon class="svg-pulse" points="32,14 44,32 32,50 20,32" fill="${c}"/>`,
+        apex: `<circle class="svg-spin" cx="32" cy="32" r="27" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="14 5"/><circle class="svg-spin-rev" cx="32" cy="32" r="21" fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="5 5"/><path class="svg-pulse" d="M16 44 L21 19 L32 29 L43 19 L48 44 L32 52 Z" fill="${c}"/><circle cx="32" cy="13" r="4" fill="${c}"/>`
+      };
+      return `<svg class="${cls}" viewBox="0 0 64 64" width="56" height="56">${shapes[tier?.icon_key] || shapes.spark}</svg>`;
+    }
+
+    async function apiRequest(path, options = {}) {
+      if (!hasBackendUrl()) return { ok: false, status: 0, data: { error: "Backend URL not configured" } };
+      const useWake = Boolean(options.showWake);
+      const timeoutMs = options.timeoutMs || 35000;
+      const controller = new AbortController();
+      const abortId = setTimeout(() => controller.abort(), timeoutMs);
+
+      let sec = 0;
+      let wakeShowTimer = null;
+      let wakeTickTimer = null;
+      const bar = el("authWakeBar");
+
+      const stopWake = () => {
+        if (wakeShowTimer) clearTimeout(wakeShowTimer);
+        if (wakeTickTimer) clearInterval(wakeTickTimer);
+        if (bar) bar.classList.add("hidden");
+      };
+
+      if (useWake && bar) {
+        wakeShowTimer = setTimeout(() => {
+          bar.classList.remove("hidden");
+          bar.textContent = "Waking up server... (1s / 30s)";
+          wakeTickTimer = setInterval(() => {
+            sec = Math.min(30, sec + 1);
+            bar.textContent = `Waking up server... (${sec}s / 30s)`;
+          }, 1000);
+        }, 500);
+      }
+
+      try {
+        const headers = { "Content-Type": "application/json" };
+        if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+        const res = await fetch(`${API_BASE.replace(/\/$/, "")}${path}`, {
+          method: options.method || "GET",
+          headers,
+          body: options.body ? JSON.stringify(options.body) : undefined,
+          signal: controller.signal
+        });
+        const data = await res.json().catch(() => ({}));
+        return { ok: res.ok, status: res.status, data };
+      } catch (err) {
+        const timedOut = err && err.name === "AbortError";
+        return { ok: false, status: timedOut ? 504 : 0, data: { error: timedOut ? "Server wake-up timed out (35s)." : "Server unreachable." } };
+      } finally {
+        clearTimeout(abortId);
+        stopWake();
+      }
+    }
+
+    function openAuthModal(bannerText = "", mode = "login") {
+      state.authOpen = true;
+      el("authModal")?.classList.remove("hidden");
+      if (el("authBanner")) el("authBanner").textContent = bannerText || "Sign in with your SHIKKHA account to sync rank & words";
+      if (el("authMsg")) el("authMsg").textContent = "";
+      switchAuthTab(mode);
+    }
+
+    function closeAuthModal() {
+      state.authOpen = false;
+      el("authModal")?.classList.add("hidden");
+    }
+
+    function switchAuthTab(tab) {
+      el("authTabBar")?.classList.toggle("hidden", tab === "verify");
+      el("loginForm")?.classList.toggle("hidden", tab !== "login");
+      el("regForm")?.classList.toggle("hidden", tab !== "register");
+      el("verifyForm")?.classList.toggle("hidden", tab !== "verify");
+      el("tabLoginBtn")?.classList.toggle("active", tab === "login");
+      el("tabRegBtn")?.classList.toggle("active", tab === "register");
+      if (el("authMsg")) el("authMsg").textContent = "";
+    }
+
+    async function claimHandoffIfPresent() {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const queryParams = new URLSearchParams(window.location.search);
+      const code = hashParams.get("handoff") || queryParams.get("handoff");
+      if (!code) return;
+
+      try {
+        history.replaceState(null, "", window.location.pathname);
+      } catch (e) {}
+
+      if (!hasBackendUrl()) return;
+      const res = await apiRequest("/api/auth/claim-handoff", {
+        method: "POST",
+        body: { code },
+        showWake: true
+      });
+
+      if (res.ok && res.data?.token) {
+        setSavedToken(res.data.token);
+        state.user = res.data.user || null;
+        showToast(`Welcome, ${state.user?.nickname || state.user?.name || "Player"}!`, "ok");
+      } else {
+        setSavedToken("");
+        state.user = null;
+        state.pendingAuthMessage = res.data?.error || "Session link expired. Please log in with email and password.";
+      }
+    }
+
+    function saveDbCache(data) {
+      try {
+        localStorage.setItem(DB_CACHE_KEY, JSON.stringify({
+          settings: data.settings || {},
+          tiers: data.tiers || [],
+          ui_backgrounds: data.ui_backgrounds || {},
+          categories: data.categories || [],
+          words: data.words || []
+        }));
+      } catch (e) {}
+    }
+
+    function loadDbCache() {
+      try {
+        const raw = localStorage.getItem(DB_CACHE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    let bootInProgress = false;
+
+    function applyServerBootstrap(data, fromCache = false) {
+      if (!data || typeof data !== "object") return;
+      const s = data.settings || {};
+      if (s.round_size !== undefined) {
+        const parsedRound = parseInt(s.round_size, 10);
+        if (!Number.isNaN(parsedRound)) ROUND_SIZE = Math.max(3, Math.min(25, parsedRound));
+      }
+      if (s.max_lives !== undefined) {
+        const parsedLives = parseInt(s.max_lives, 10);
+        if (!Number.isNaN(parsedLives)) MAX_LIVES = Math.max(1, Math.min(5, parsedLives));
+      }
+      if (s.max_attempts !== undefined) {
+        const parsedAttempts = parseInt(s.max_attempts, 10);
+        if (!Number.isNaN(parsedAttempts)) MAX_ATTEMPTS = Math.max(1, Math.min(6, parsedAttempts));
+      }
+      if (s.max_hints_per_word !== undefined) {
+        const parsedHints = parseInt(s.max_hints_per_word, 10);
+        if (!Number.isNaN(parsedHints)) MAX_HINTS_PER_WORD = Math.max(0, Math.min(4, parsedHints));
+      }
+
+      if (data.ui_backgrounds && typeof data.ui_backgrounds === "object") {
+        UI_BACKGROUNDS = data.ui_backgrounds;
+      }
+
+      if (Array.isArray(data.tiers) && data.tiers.length) {
+        RANK_TIERS = data.tiers;
+      }
+
+      if (Array.isArray(data.categories) && data.categories.length) {
+        CATEGORIES = [
+          { id: "all", label: "All Topics", icon: "🌟" },
+          ...data.categories.map((c) => ({
+            id: c.id,
+            label: c.label,
+            icon: c.icon || "📚"
+          }))
+        ];
+        if (!CATEGORIES.some((c) => c.id === state.category)) {
+          state.category = "all";
+        }
+        renderCategories();
+      }
+
+      if (Array.isArray(data.words) && data.words.length) {
+        const mapped = data.words.map((w) => ({
+          word: w.word,
+          image: w.image,
+          level: w.level,
+          category: w.category_id || w.category,
+          clue: w.clue,
+          audio_url: w.audio_url || ""
+        }));
+        const checked = validateWordBank(mapped);
+        if (checked.valid.length > 0) WORD_BANK = checked.valid;
+      }
+
+      if (!fromCache) saveDbCache(data);
+
+      if (data.user && data.profile) {
+        state.user = data.user;
+        const p = data.profile;
+        state.rating = Number(p.rating) || 800;
+        state.highScore = Math.max(0, Number(p.best_score) || 0);
+        state.totalSolved = Math.max(0, Number(p.total_solved) || 0);
+        state.bestStreak = Math.max(0, Number(p.best_streak) || 0);
+        state.solvedWords = Array.isArray(p.solved_words) ? p.solved_words : [];
+        state.missedWords = Array.isArray(p.missed_words) ? p.missed_words : [];
+
+        if (p.preferences && typeof p.preferences === "object") {
+          if (SPELLING_SYSTEMS[p.preferences.system]) state.system = p.preferences.system;
+          if (typeof p.preferences.soundOn === "boolean") state.soundOn = p.preferences.soundOn;
+          if (typeof p.preferences.dark === "boolean") state.dark = p.preferences.dark;
+          if (typeof p.preferences.reducedMotion === "boolean") state.reducedMotion = p.preferences.reducedMotion;
+        }
+        writeSave();
+      } else if (!fromCache && state.token && !data.user) {
+        setSavedToken("");
+        state.user = null;
+        state.pendingAuthMessage = "Your session expired. Please log in again.";
+      }
+      renderScreens();
+    }
+
+    async function bootstrapBackend() {
+      const cached = loadDbCache();
+      if (cached) applyServerBootstrap(cached, true);
+      if (!hasBackendUrl()) {
+        return { ok: false, usedCache: Boolean(cached), error: "Backend URL not configured." };
+      }
+
+      const res = await apiRequest("/api/spellbee/bootstrap", { timeoutMs: 35000 });
+      if (res.status === 403 && res.data?.banned) {
+        setSavedToken("");
+        state.user = null;
+        showToast(res.data.error || "Account banned from Spell Bee.", "err", 6000);
+        renderScreens();
+        return { ok: false, usedCache: false, banned: true, error: res.data.error || "Account banned." };
+      }
+      if (res.ok) {
+        applyServerBootstrap(res.data, false);
+        return { ok: true, usedCache: false, error: "" };
+      }
+      if (cached) {
+        showToast("Server unreachable — loaded cached game data.", "info", 3200);
+        return { ok: true, usedCache: true, error: "" };
+      }
+      return {
+        ok: false,
+        usedCache: false,
+        error: res.data?.error || "Could not connect to server."
+      };
+    }
+
+    function attachLoadingMedia(bgObj) {
+      const cleanUrl = String(bgObj?.url || "").trim();
+      if (!isSafeMediaUrl(cleanUrl)) return;
+
+      const vid = el("loadingVideo");
+      const img = el("loadingImg");
+      if (vid?.dataset.loaded === cleanUrl || img?.dataset.loaded === cleanUrl) return;
+
+      const resolved = getCachedSrc(cleanUrl);
+      const kind = detectMediaKindFromUrl(cleanUrl, bgObj?.type || "video");
+
+      const showImg = (allowVidFallback) => {
+        if (!img) return;
+        if (vid) {
+          try { vid.pause(); } catch (e) {}
+          vid.classList.remove("visible");
+          vid.classList.add("hidden");
+          delete vid.dataset.loaded;
+        }
+        img.dataset.loaded = cleanUrl;
+        img.classList.remove("visible");
+        img.onload = () => {
+          if (state.bootPhase === "loading") {
+            img.classList.remove("hidden");
+            void img.offsetWidth;
+            img.classList.add("visible");
+          }
+        };
+        img.onerror = () => {
+          img.classList.remove("visible");
+          img.classList.add("hidden");
+          delete img.dataset.loaded;
+          if (allowVidFallback && vid && !/^data:image\//i.test(cleanUrl)) showVid(false);
+        };
+        img.src = resolved;
+      };
+
+      const showVid = (allowImgFallback) => {
+        if (!vid) return;
+        if (img) {
+          img.classList.remove("visible");
+          img.classList.add("hidden");
+          delete img.dataset.loaded;
+        }
+        vid.dataset.loaded = cleanUrl;
+        vid.muted = true;
+        vid.defaultMuted = true;
+        vid.loop = true;
+        vid.playsInline = true;
+        vid.preload = "auto";
+        vid.classList.remove("hidden", "visible");
+        const reveal = () => {
+          if (state.bootPhase === "loading") vid.classList.add("visible");
+        };
+        vid.onloadeddata = reveal;
+        vid.oncanplay = reveal;
+        vid.onerror = () => {
+          vid.classList.remove("visible");
+          delete vid.dataset.loaded;
+          if (allowImgFallback && img && !/^data:video\//i.test(cleanUrl)) showImg(false);
+        };
+        vid.src = resolved;
+        try { vid.load(); } catch (e) {}
+        vid.play().catch(() => {});
+      };
+
+      if (kind === "image") showImg(true);
+      else showVid(true);
+    }
+
+    async function runBootSequence() {
+      if (bootInProgress) return;
+      bootInProgress = true;
+
+      const statusTxt = el("loadStatusTxt");
+      const fill = el("loadFill");
+      const vid = el("loadingVideo");
+      const stage = el("loadingScreen");
+      const retryBtn = el("loadRetryBtn");
+
+      if (retryBtn) retryBtn.classList.add("hidden");
+      if (fill) fill.style.width = "10%";
+      if (statusTxt) statusTxt.textContent = "Connecting to Hive...";
+
+      const cached = loadDbCache();
+      if (cached?.ui_backgrounds?.loading_video?.url) {
+        attachLoadingMedia(cached.ui_backgrounds.loading_video);
+      }
+
+      let sec = 0;
+      let wakeTimer = null;
+      const wakeDelay = setTimeout(() => {
+        if (state.bootPhase !== "loading") return;
+        wakeTimer = setInterval(() => {
+          sec = Math.min(35, sec + 1);
+          if (statusTxt && state.bootPhase === "loading") {
+            statusTxt.textContent = sec <= 30
+              ? `Waking up server... (${sec}s / 30s)`
+              : "Still waiting for server...";
+          }
+          if (fill && state.bootPhase === "loading") {
+            fill.style.width = `${Math.min(40, 12 + sec)}%`;
+          }
+        }, 1000);
+      }, 1200);
+
+      await claimHandoffIfPresent();
+      const bootStatus = await bootstrapBackend();
+      clearTimeout(wakeDelay);
+      if (wakeTimer) clearInterval(wakeTimer);
+
+      if (bootStatus.banned) {
+        if (statusTxt) statusTxt.textContent = bootStatus.error;
+        bootInProgress = false;
+        return;
+      }
+
+      if (!bootStatus.ok && WORD_BANK.length === 0) {
+        if (fill) fill.style.width = "0%";
+        if (statusTxt) statusTxt.textContent = `${bootStatus.error} Tap Retry to reload.`;
+        if (retryBtn) retryBtn.classList.remove("hidden");
+        bootInProgress = false;
+        return;
+      }
+
+      if (UI_BACKGROUNDS.loading_video?.url) {
+        attachLoadingMedia(UI_BACKGROUNDS.loading_video);
+      }
+
+      if (fill) fill.style.width = "45%";
+
+      const isDesktop = window.matchMedia("(min-width: 768px) and (orientation: landscape), (min-width: 900px)").matches;
+      const mobBg = String(UI_BACKGROUNDS.menu_bg_mobile?.url || "").trim();
+      const mobType = UI_BACKGROUNDS.menu_bg_mobile?.type || "";
+      const deskBg = String(UI_BACKGROUNDS.menu_bg_desktop?.url || "").trim();
+      const deskType = UI_BACKGROUNDS.menu_bg_desktop?.type || "";
+      const activeMenuBg = (isDesktop ? (deskBg || mobBg) : (mobBg || deskBg)) || "";
+      const playUrl = String(UI_BACKGROUNDS.play_screen_image?.url || "").trim();
+      const playType = UI_BACKGROUNDS.play_screen_image?.type || "";
+
+      const hintByUrl = new Map();
+      if (isSafeMediaUrl(playUrl)) hintByUrl.set(playUrl, playType);
+      if (isSafeMediaUrl(mobBg)) hintByUrl.set(mobBg, mobType);
+      if (isSafeMediaUrl(deskBg)) hintByUrl.set(deskBg, deskType);
+
+      const criticalBgUrls = [playUrl, activeMenuBg].filter(isSafeMediaUrl);
+      const urls = new Set(criticalBgUrls);
+      [mobBg, deskBg].forEach((u) => { if (isSafeMediaUrl(u)) urls.add(u); });
+      RANK_TIERS.forEach((t) => {
+        const u = String(t.image_url || "").trim();
+        if (isSafeMediaUrl(u)) urls.add(u);
+      });
+      WORD_BANK.forEach((w) => {
+        const u = String(w.image || "").trim();
+        if (isSafeMediaUrl(u)) urls.add(u);
+      });
+
+      const list = Array.from(urls);
+      const cacheResults = new Map();
+
+      if (list.length > 0) {
+        if (statusTxt) statusTxt.textContent = `Loading media (0/${list.length})...`;
+        const db = await openMediaDB();
+        let done = 0;
+        await Promise.all(list.map(async (u) => {
+          const ok = await cacheMediaUrl(db, u, hintByUrl.get(u) || "");
+          cacheResults.set(u, ok);
+          done += 1;
+          if (statusTxt) statusTxt.textContent = `Loading media (${done}/${list.length})...`;
+          if (fill) fill.style.width = `${45 + Math.round((done / list.length) * 45)}%`;
+        }));
+      }
+
+      if (statusTxt) statusTxt.textContent = "Preparing screens...";
+      const [playOk, menuOk] = await Promise.all([
+        applyMediaElement(el("playBgImg"), el("playBgVideo"), playUrl, playType, el("playFallbackBrand")),
+        updateResponsiveBg()
+      ]);
+
+      const playRequired = isSafeMediaUrl(playUrl);
+      const menuRequired = isSafeMediaUrl(activeMenuBg);
+      const criticalFailed = (playRequired && !playOk) || (menuRequired && !menuOk);
+
+      if (criticalFailed) {
+        if (fill) fill.style.width = "0%";
+        if (statusTxt) statusTxt.textContent = "Background media could not load. Check connection and tap Retry.";
+        if (retryBtn) retryBtn.classList.remove("hidden");
+        bootInProgress = false;
+        return;
+      }
+
+      if (fill) fill.style.width = "100%";
+      if (statusTxt) statusTxt.textContent = "Ready!";
+
+      state.bootPhase = "play";
+      renderScreens();
+      if (vid) vid.pause();
+      if (stage) {
+        stage.classList.add("fade-out");
+        setTimeout(() => stage.classList.add("hidden"), 450);
+      }
+      bootInProgress = false;
+    }
+
+    async function syncPreferencesToServer() {
+      if (!state.token || !state.user || !hasBackendUrl()) return;
+      await apiRequest("/api/spellbee/preferences", {
+        method: "POST",
+        body: {
+          system: state.system,
+          soundOn: state.soundOn,
+          dark: state.dark,
+          reducedMotion: state.reducedMotion
+        }
+      });
+    }
+
+    async function syncMatchToServer(wonRound) {
+      const box = el("ratingResultBox");
+      const submittedNonce = state.roundNonce;
+      if (!state.token || !state.user || !hasBackendUrl() || !submittedNonce) {
+        if (box) box.classList.add("hidden");
+        return;
+      }
+
+      state.roundNonce = "";
+      if (box) {
+        box.classList.remove("hidden");
+        box.textContent = "Verifying round & updating profile...";
+      }
+
+      const roundScore = Number.isFinite(state.levelScore) ? state.levelScore : state.score;
+      const res = await apiRequest("/api/spellbee/match", {
+        method: "POST",
+        body: {
+          nonce: submittedNonce,
+          score: roundScore,
+          maxStreak: state.maxStreakInRound,
+          won: wonRound,
+          cleanSolvedWords: state.roundCleanWords,
+          hintSolvedWords: state.roundHintWords,
+          missedInRound: state.roundMissed.map((m) => m.word),
+          preferences: {
+            system: state.system,
+            soundOn: state.soundOn,
+            dark: state.dark,
+            reducedMotion: state.reducedMotion
+          }
+        }
+      });
+
+      if (res.status === 401) {
+        setSavedToken("");
+        state.user = null;
+        if (box) box.classList.add("hidden");
+        openAuthModal("Session expired — log in again to save your rank.", "login");
+        renderScreens();
+        return;
+      }
+
+      if (res.status === 403 && res.data?.banned) {
+        setSavedToken("");
+        state.user = null;
+        if (box) box.textContent = res.data.error || "Account banned.";
+        renderScreens();
+        return;
+      }
+
+      if (res.ok && res.data?.profile) {
+        state.rating = Number(res.data.rating_after) || state.rating;
+        const tier = res.data.tier || resolveTier(state.rating);
+
+        if (box) {
+          box.textContent = "";
+          if (state.mode === "adventure") {
+            const delta = Number(res.data.rating_delta) || 0;
+            const sign = delta >= 0 ? "+" : "";
+            const cls = delta >= 0 ? "up" : "down";
+            const pill = document.createElement("div");
+            pill.className = `delta-pill ${cls}`;
+            pill.textContent = `${sign}${delta} RP (${res.data.rating_before} → ${res.data.rating_after}) • ${tier.title}`;
+            box.appendChild(pill);
+          } else {
+            const note = document.createElement("div");
+            note.className = "pool-note";
+            note.textContent = "Progress synced to your student profile (unranked mode).";
+            box.appendChild(note);
+          }
+
+          if (res.data.anti_cheat_note) {
+            const note = document.createElement("div");
+            note.style.cssText = "font-size: 0.8rem; font-weight: 800; color: var(--no-bd); margin-top: 4px;";
+            note.textContent = res.data.anti_cheat_note;
+            box.appendChild(note);
+          }
+        }
+
+        if (state.mode === "adventure" && res.data.promoted) {
+          burstConfetti(90);
+          playFanfare();
+          showToast(`Rank Up! Promoted to ${tier.title}!`, "ok", 4500);
+        }
+        renderRankCard();
+      } else if (box) {
+        box.textContent = res.data?.error || "Could not verify match right now.";
+      }
+    }
+
+    async function loadLeaderboard(scope = state.lbScope) {
+      state.lbScope = scope;
+      el("lbGlobalBtn")?.classList.toggle("active", scope === "global");
+      el("lbClassBtn")?.classList.toggle("active", scope === "class");
+
+      const body = el("lbBody");
+      if (!body) return;
+      body.textContent = "Loading rankings...";
+
+      if (!hasBackendUrl()) {
+        body.textContent = "Set your Render URL to view the live leaderboard.";
+        return;
+      }
+
+      const res = await apiRequest(`/api/spellbee/leaderboard?scope=${encodeURIComponent(scope)}`);
+      if (!res.ok) {
+        body.textContent = res.data?.error || "Could not load leaderboard.";
+        return;
+      }
+
+      const rows = Array.isArray(res.data?.rows) ? res.data.rows : [];
+      body.textContent = "";
+      if (!rows.length) {
+        body.textContent = "No ranked players yet — play a round to claim #1!";
+        return;
+      }
+
+      rows.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = `lb-row${r.is_me ? " me" : ""}`;
+
+        const pos = document.createElement("div");
+        pos.className = "lb-pos";
+        pos.textContent = r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : `#${r.rank}`;
+
+        const badgeWrap = document.createElement("div");
+        badgeWrap.className = "rank-svg-mini";
+        badgeWrap.innerHTML = renderRankBadgeHtml(r.tier, true);
+
+        const info = document.createElement("div");
+        const nm = document.createElement("div");
+        nm.className = "lb-name";
+        nm.textContent = `${r.emoji || "🐝"} ${r.display_name}`;
+        const sub = document.createElement("div");
+        sub.className = "lb-sub";
+        sub.style.color = r.tier?.color_hex || "inherit";
+        sub.textContent = `${r.tier?.title || "Newbie"}${r.class_level ? ` · Class ${r.class_level}` : ""}`;
+        info.append(nm, sub);
+
+        const rp = document.createElement("div");
+        rp.className = "lb-rp";
+        rp.textContent = `${r.rating} RP`;
+
+        row.append(pos, badgeWrap, info, rp);
+        body.appendChild(row);
+      });
+    }
+
+    /* TIMERS AND CONFETTI */
+    const timers = new Set();
+    let confettiRaf = null;
+    let particles = [];
+
+    function schedule(fn, ms) {
+      const id = setTimeout(() => {
+        timers.delete(id);
+        fn();
+      }, ms);
+      timers.add(id);
+      return id;
+    }
+
+    function clearAllTimers() {
+      for (const id of timers) clearTimeout(id);
+      timers.clear();
+    }
+
+    function burstConfetti(count = 60) {
+      if (state.reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const canvas = el("fxCanvas");
+      if (!canvas || !canvas.getContext) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#fbbf24", "#10b981", "#0ea5e9", "#f43f5e", "#a855f7"];
+
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: canvas.width * (0.2 + Math.random() * 0.6),
+          y: canvas.height * 0.34,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -Math.random() * 11 - 3,
+          size: 6 + Math.random() * 6,
+          color: colors[i % colors.length],
+          life: 75 + Math.random() * 35
+        });
+      }
+      if (!confettiRaf) tickConfetti(canvas, ctx);
+    }
+
+    function tickConfetti(canvas, ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter((p) => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.32;
+        p.life -= 1;
+        ctx.globalAlpha = Math.max(0, p.life / 90);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+      if (particles.length > 0) {
+        confettiRaf = requestAnimationFrame(() => tickConfetti(canvas, ctx));
+      } else {
+        confettiRaf = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function stopConfetti() {
+      if (confettiRaf) cancelAnimationFrame(confettiRaf);
+      confettiRaf = null;
+      particles = [];
+      const canvas = el("fxCanvas");
+      const ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
+      if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    /* STORAGE */
+    const DEFAULT_SAVE = {
+      highScore: 0,
+      totalSolved: 0,
+      bestStreak: 0,
+      solvedWords: [],
+      missedWords: [],
+      system: "classic",
+      soundOn: true,
+      dark: false,
+      reducedMotion: false
+    };
+
+    let storageWarned = false;
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_SAVE };
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return { ...DEFAULT_SAVE };
+
+        const validSet = WORD_BANK.length > 0 ? new Set(WORD_BANK.map((w) => w.word)) : null;
+        const keepWord = (w) => {
+          const clean = String(w || "").trim().toLowerCase();
+          return validSet ? validSet.has(clean) : /^[a-z]{2,24}$/.test(clean);
+        };
+        const sysOk = typeof parsed.system === "string" && SPELLING_SYSTEMS[parsed.system];
+        return {
+          highScore: Math.max(0, parseInt(parsed.highScore, 10) || 0),
+          totalSolved: Math.max(0, parseInt(parsed.totalSolved, 10) || 0),
+          bestStreak: Math.max(0, parseInt(parsed.bestStreak, 10) || 0),
+          solvedWords: Array.isArray(parsed.solvedWords) ? parsed.solvedWords.filter(keepWord) : [],
+          missedWords: Array.isArray(parsed.missedWords) ? parsed.missedWords.filter(keepWord) : [],
+          system: sysOk ? parsed.system : "classic",
+          soundOn: typeof parsed.soundOn === "boolean" ? parsed.soundOn : true,
+          dark: typeof parsed.dark === "boolean" ? parsed.dark : false,
+          reducedMotion: typeof parsed.reducedMotion === "boolean" ? parsed.reducedMotion : false
+        };
+      } catch (err) {
+        if (!storageWarned) {
+          storageWarned = true;
+          showToast("Saved data could not be loaded; running in memory.", "info");
+        }
+        return { ...DEFAULT_SAVE };
+      }
+    }
+
+    function writeSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          highScore: state.highScore,
+          totalSolved: state.totalSolved,
+          bestStreak: state.bestStreak,
+          solvedWords: state.solvedWords,
+          missedWords: state.missedWords,
+          system: state.system,
+          soundOn: state.soundOn,
+          dark: state.dark,
+          reducedMotion: state.reducedMotion
+        }));
+      } catch (err) {
+        if (!storageWarned) {
+          storageWarned = true;
+          showToast("Browser storage is blocked or full — progress won't persist.", "info");
+        }
+      }
+    }
+
+    /* AUDIO AND SPEECH */
+    let actx = null;
+    let audioBroken = false;
+    let speechFallbackTimer = null;
+
+    function tone(freq, dur, delay = 0, type = "triangle") {
+      if (!state.soundOn || audioBroken) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!actx || actx.state === "closed") actx = new Ctx();
+        if (actx.state === "suspended" || actx.state === "interrupted") {
+          actx.resume().catch(() => {});
+        }
+        const startAt = actx.currentTime + delay;
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startAt);
+        gain.gain.setValueAtTime(0.14, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + dur);
+        osc.connect(gain);
+        gain.connect(actx.destination);
+        osc.start(startAt);
+        osc.stop(startAt + dur + 0.02);
+      } catch (err) {
+        audioBroken = true;
+      }
+    }
+
+    function playOk() {
+      tone(523.25, 0.12, 0);
+      tone(659.25, 0.12, 0.09);
+      tone(783.99, 0.14, 0.18);
+      tone(1046.5, 0.25, 0.27);
+    }
+
+    function playNo() {
+      tone(230, 0.16, 0, "sine");
+      tone(180, 0.22, 0.14, "sine");
+    }
+
+    function playFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.16, i * 0.11));
+    }
+
+    let activeWordAudio = null;
+
+    function stopSpeech() {
+      if (speechFallbackTimer) {
+        clearTimeout(speechFallbackTimer);
+        speechFallbackTimer = null;
+      }
+      if (activeWordAudio) {
+        try {
+          activeWordAudio.pause();
+          activeWordAudio.currentTime = 0;
+        } catch (e) {}
+        activeWordAudio = null;
+      }
+      if (window.AndroidTTS && typeof window.AndroidTTS.stop === "function") {
+        try { window.AndroidTTS.stop(); } catch (e) {}
+      }
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    }
+
+    function speakWithTTS(word, rate = 0.88, silentFail = false) {
+      if (window.AndroidTTS && typeof window.AndroidTTS.speak === "function") {
+        try {
+          window.AndroidTTS.speak(word, Number(rate) || 0.88);
+          return;
+        } catch (e) {}
+      }
+
+      if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function") {
+        try {
+          const u = new SpeechSynthesisUtterance(word);
+          u.lang = "en-US";
+          u.rate = rate;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const enVoice = voices.find((v) => /^en/i.test(v.lang));
+          if (enVoice) u.voice = enVoice;
+          u.onerror = () => {
+            if (!silentFail) showToast("Tap 🔊 again to hear the word.", "info", 2500);
+          };
+          speechFallbackTimer = setTimeout(() => {
+            speechFallbackTimer = null;
+          }, 4500);
+          u.onend = () => {
+            if (speechFallbackTimer) {
+              clearTimeout(speechFallbackTimer);
+              speechFallbackTimer = null;
+            }
+          };
+          window.speechSynthesis.speak(u);
+          return;
+        } catch (err) {}
+      }
+
+      if (!silentFail || !state.ttsWarned) {
+        state.ttsWarned = true;
+        showToast("Voice requires browser speech or AndroidTTS bridge in APK.", "err", 4000);
+      }
+    }
+
+    function speakWord(rate = 0.88, silentFail = false) {
+      if (!state.currentWord) return;
+      if (!state.soundOn) {
+        if (!silentFail) showToast("Sound is OFF — turn Sound ON to hear the word.", "info", 2600);
+        return;
+      }
+
+      stopSpeech();
+      const targetWord = state.currentWord.word;
+
+      if (isSafeMediaUrl(state.currentWord.audio_url)) {
+        try {
+          const audio = new Audio(getCachedSrc(state.currentWord.audio_url));
+          audio.playbackRate = rate;
+          activeWordAudio = audio;
+          let fellBack = false;
+
+          const fallbackToTts = () => {
+            if (fellBack || activeWordAudio !== audio) return;
+            fellBack = true;
+            activeWordAudio = null;
+            speakWithTTS(targetWord, rate, silentFail);
+          };
+
+          audio.onerror = fallbackToTts;
+          audio.play().catch((err) => {
+            if (err && err.name === "NotAllowedError") {
+              if (!silentFail) showToast("Tap the speaker button to play audio.", "info", 2400);
+            } else {
+              fallbackToTts();
+            }
+          });
+          return;
+        } catch (e) {}
+      }
+
+      speakWithTTS(targetWord, rate, silentFail);
+    }
+
+    /* GAME STATE */
+    const saved = loadSave();
+    const state = {
+      bootPhase: "loading",
+      screen: "start",
+      authOpen: false,
+      token: getSavedToken(),
+      user: null,
+      rating: 800,
+      pendingVerifyEmail: "",
+      pendingAuthMessage: "",
+      lbScope: "global",
+      system: saved.system,
+      mode: "adventure",
+      startLevel: 1,
+      category: "all",
+      level: 1,
+      queue: [],
+      idx: 0,
+      currentWord: null,
+      typedLetters: [],
+      locked: [],
+      scrambleTiles: [],
+      slotTileMap: [],
+      hintsUsed: 0,
+      attempts: 0,
+      score: 0,
+      levelScore: 0,
+      streak: 0,
+      maxStreakInRound: 0,
+      lives: MAX_LIVES,
+      roundNonce: "",
+      roundSolved: 0,
+      totalRoundSolved: 0,
+      roundCleanWords: [],
+      roundHintWords: [],
+      roundMissed: [],
+      busy: false,
+      startingRound: false,
+      ttsWarned: false,
+      confirmReset: false,
+      highScore: saved.highScore,
+      totalSolved: saved.totalSolved,
+      bestStreak: saved.bestStreak,
+      solvedWords: saved.solvedWords,
+      missedWords: saved.missedWords,
+      soundOn: saved.soundOn,
+      dark: saved.dark,
+      reducedMotion: saved.reducedMotion
+    };
+
+    /* GAMEPLAY HELPERS */
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function getCategoryMeta(catId) {
+      return CATEGORIES.find((c) => c.id === catId) || CATEGORIES[0];
+    }
+
+    function getMatchingWords(mode = state.mode, level = state.startLevel, category = state.category) {
+      if (mode === "practice") {
+        const missSet = new Set(state.missedWords);
+        return WORD_BANK.filter((w) => missSet.has(w.word));
+      }
+      return WORD_BANK.filter((w) => w.level === level && (category === "all" || w.category === category));
+    }
+
+    function buildRoundQueue(level) {
+      if (state.mode === "practice") {
+        const list = getMatchingWords("practice");
+        return shuffle(list).slice(0, ROUND_SIZE);
+      }
+
+      let pool = getMatchingWords(state.mode, level, state.category);
+      if (pool.length === 0 && state.category !== "all") {
+        const catMeta = getCategoryMeta(state.category);
+        pool = WORD_BANK.filter((w) => w.category === state.category);
+        if (pool.length > 0) {
+          showToast(`No Level ${level} words in ${catMeta.label} — mixing all levels in ${catMeta.label}!`, "info");
+        }
+      }
+      if (pool.length === 0) {
+        pool = WORD_BANK.filter((w) => w.level === level);
+        if (pool.length > 0) {
+          showToast("Topic had no words for this level — switched to All Topics.", "info");
+        }
+      }
+      if (pool.length === 0) pool = [...WORD_BANK];
+      return shuffle(pool).slice(0, ROUND_SIZE);
+    }
+
+    function setMsg(text, kind = "") {
+      const node = el("feedback");
+      if (!node) return;
+      node.textContent = text;
+      node.className = kind ? `msg ${kind}` : "msg";
+    }
+
+    function buildScrambleTiles(upperWord) {
+      let letters = upperWord.split("");
+      if (letters.length > 1) {
+        for (let tries = 0; tries < 6; tries++) {
+          letters = shuffle(letters);
+          if (letters.join("") !== upperWord) break;
+        }
+      }
+      return letters.map((ch) => ({ ch, used: false }));
+    }
+
+    function buildGapLocks(upperWord) {
+      const len = upperWord.length;
+      const locks = [0];
+      const step = len <= 5 ? 3 : 2;
+      for (let i = step; i < len - 1; i += step) {
+        if (locks.length < Math.max(1, len - 2)) locks.push(i);
+      }
+      return locks;
+    }
+
+    /* RENDERING */
+    function applyBodyPrefs() {
+      document.body.classList.toggle("dark", state.dark);
+      document.body.classList.toggle("reduce-motion", state.reducedMotion);
+    }
+
+    function renderRankCard() {
+      const tier = resolveTier(state.rating);
+      const next = getNextTier(state.rating);
+      const card = el("rankCard");
+      if (card) {
+        card.style.setProperty("--rank-color", tier.color_hex || "#64748b");
+        card.style.setProperty("--rank-glow", tier.glow_hex || "rgba(100,116,139,0.3)");
+      }
+      if (el("rankSvgHost")) el("rankSvgHost").innerHTML = renderRankBadgeHtml(tier, false);
+      if (el("rankTitleTxt")) el("rankTitleTxt").textContent = tier.title;
+      if (el("rankDivTxt")) el("rankDivTxt").textContent = tier.division || "Div 2/3";
+      if (el("rankRatingTxt")) el("rankRatingTxt").textContent = `${state.rating} RP`;
+
+      if (next) {
+        const floor = Math.max(0, Number(tier.min_rating));
+        const span = Math.max(1, Number(next.min_rating) - floor);
+        const pct = Math.max(5, Math.min(100, Math.round(((state.rating - floor) / span) * 100)));
+        if (el("rankNextTxt")) el("rankNextTxt").textContent = `${Math.max(0, Number(next.min_rating) - state.rating)} RP to ${next.title}`;
+        if (el("rankProgFill")) el("rankProgFill").style.width = `${pct}%`;
+      } else {
+        if (el("rankNextTxt")) el("rankNextTxt").textContent = "Max Rank Reached!";
+        if (el("rankProgFill")) el("rankProgFill").style.width = "100%";
+      }
+
+      if (state.user) {
+        el("playerNameTxt").textContent = `${state.user.character_emoji || "🐝"} ${state.user.nickname || state.user.name}`;
+        el("playerMetaTxt").textContent = `Class ${state.user.class_level || "-"} • Synced`;
+        el("authActionBtn").textContent = "🚪 Log Out";
+      } else {
+        el("playerNameTxt").textContent = "🐝 Guest Mode";
+        el("playerMetaTxt").textContent = "Log in to save rank & records";
+        el("authActionBtn").textContent = "🔑 Log In";
+      }
+    }
+
+    function renderStartSetup() {
+      const pracBtn = el("practiceModeBtn");
+      if (pracBtn) {
+        pracBtn.textContent = `🎯 Practice (${state.missedWords.length})`;
+        pracBtn.disabled = state.missedWords.length === 0;
+        if (state.mode === "practice" && state.missedWords.length === 0) {
+          state.mode = "adventure";
+        }
+      }
+
+      document.querySelectorAll(".sys-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.sys === state.system);
+      });
+      document.querySelectorAll(".mode-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mode === state.mode);
+      });
+      document.querySelectorAll(".lvl-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.lvl) === state.startLevel);
+      });
+      document.querySelectorAll(".cat-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.cat === state.category);
+      });
+
+      const sysInfo = SPELLING_SYSTEMS[state.system] || SPELLING_SYSTEMS.classic;
+      if (el("systemDesc")) el("systemDesc").textContent = sysInfo.desc;
+
+      const hideFilters = state.mode === "practice";
+      el("levelSection")?.classList.toggle("hidden", hideFilters);
+      el("catSection")?.classList.toggle("hidden", hideFilters);
+
+      const matches = getMatchingWords();
+      const info = el("poolInfo");
+      if (info) {
+        if (state.mode === "practice") {
+          info.textContent = matches.length
+            ? `${matches.length} tricky word${matches.length === 1 ? "" : "s"} ready to practice`
+            : "No missed words yet — play Adventure or Free Play first!";
+        } else {
+          const catMeta = getCategoryMeta(state.category);
+          info.textContent = matches.length
+            ? `${matches.length} words ready in Level ${state.startLevel} • ${catMeta.icon} ${catMeta.label}`
+            : `0 exact matches — smart fallback will supply words for ${catMeta.label}`;
+        }
+      }
+
+      renderRankCard();
+      el("statBest").textContent = state.highScore;
+      el("statSolved").textContent = state.totalSolved;
+      el("statStreak").textContent = state.bestStreak;
+      el("soundStartBtn").textContent = state.soundOn ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+      el("themeStartBtn").textContent = state.dark ? "☀️ Light Mode" : "🌙 Dark Mode";
+      el("motionStartBtn").textContent = state.reducedMotion ? "✨ Motion: OFF" : "✨ Motion: ON";
+    }
+
+    function renderScreens() {
+      applyBodyPrefs();
+      const showPlay = state.bootPhase === "play";
+      const showApp = state.bootPhase === "ready";
+      const onMenuStage = state.screen === "start" || state.screen === "book" || state.screen === "leaderboard";
+      const onGameStage = state.screen === "game" || state.screen === "levelup" || state.screen === "result";
+
+      el("playScreen")?.classList.toggle("hidden", !showPlay);
+      el("appBgLayer")?.classList.toggle("hidden", !showApp);
+      el("startScreen")?.classList.toggle("hidden", !showApp || !onMenuStage);
+      el("gameScreen")?.classList.toggle("hidden", !showApp || !onGameStage);
+      el("bookModal")?.classList.toggle("hidden", state.screen !== "book");
+      el("levelModal")?.classList.toggle("hidden", state.screen !== "levelup");
+      el("resultModal")?.classList.toggle("hidden", state.screen !== "result");
+      el("lbModal")?.classList.toggle("hidden", state.screen !== "leaderboard");
+
+      const playVid = el("playBgVideo");
+      if (playVid) {
+        if (showPlay && !playVid.classList.contains("hidden")) playVid.play().catch(() => {});
+        else playVid.pause();
+      }
+
+      const menuVid = el("menuBgVideo");
+      if (showApp) {
+        updateResponsiveBg();
+      } else if (menuVid) {
+        menuVid.pause();
+      }
+      el("soundGameBtn").textContent = state.soundOn ? "🔊" : "🔇";
+      el("themeGameBtn").textContent = state.dark ? "☀️" : "🌙";
+      renderStartSetup();
+    }
+
+    function renderHUD(streakIncreased = false) {
+      const modeNames = {
+        adventure: "🏆 Ranked",
+        free: "🌈 Free Play",
+        practice: "🎯 Practice"
+      };
+      const sysMeta = SPELLING_SYSTEMS[state.system] || SPELLING_SYSTEMS.classic;
+      el("modeBadge").textContent = modeNames[state.mode] || "🏆 Ranked";
+      el("sysBadge").textContent = sysMeta.badge;
+      el("scoreVal").textContent = state.score;
+      el("streakVal").textContent = state.streak;
+
+      const streakPill = el("streakPill");
+      streakPill.classList.toggle("hot", state.streak >= 3);
+      if (streakIncreased) {
+        streakPill.classList.remove("bump");
+        void streakPill.offsetWidth;
+        streakPill.classList.add("bump");
+      }
+
+      if (state.mode === "adventure") {
+        const alive = Math.max(0, Math.min(MAX_LIVES, state.lives));
+        const lost = Math.max(0, MAX_LIVES - alive);
+        el("livesVal").textContent = "🐝".repeat(alive) + "🖤".repeat(lost);
+      } else {
+        el("livesVal").textContent = "🐝 ∞";
+      }
+
+      el("lvlBadge").textContent = state.mode === "practice" ? "Practice" : `Level ${state.level}`;
+      const tot = Math.max(1, state.queue.length);
+      const num = Math.min(state.idx + 1, tot);
+      const pct = Math.max(8, Math.round((num / tot) * 100));
+      el("progText").textContent = `${num}/${tot}`;
+      el("progFill").style.width = `${pct}%`;
+      el("beeMarker").style.left = `${Math.min(97, pct)}%`;
+
+      const leftTries = Math.max(0, MAX_ATTEMPTS - state.attempts);
+      el("triesBadge").textContent = `Tries left: ${leftTries}`;
+    }
+
+    function renderPic(revealInAudio = false) {
+      const box = el("picDisplay");
+      if (!box || !state.currentWord) return;
+
+      const catMeta = getCategoryMeta(state.currentWord.category);
+      el("catBadge").textContent = `${catMeta.icon} ${catMeta.label}`;
+
+      box.textContent = "";
+      box.onclick = null;
+      box.style.cursor = "";
+      box.title = "";
+      box.style.animation = "none";
+      void box.offsetWidth;
+      box.style.animation = "";
+
+      if (state.system === "audio" && !revealInAudio) {
+        el("clueText").textContent = "Tap 🎧 or 🔊 to listen, then spell blind!";
+        box.className = "emoji-pic";
+        box.textContent = "🎧";
+        box.style.cursor = "pointer";
+        box.title = "Tap to hear word";
+        box.setAttribute("aria-label", "Tap to hear word");
+        box.onclick = () => speakWord(0.88);
+        return;
+      }
+
+      el("clueText").textContent = state.currentWord.clue || "Listen carefully and spell the word!";
+      box.setAttribute("aria-label", "Word picture");
+
+      const media = state.currentWord.image;
+      if (isSafeMediaUrl(media)) {
+        box.className = "img-pic";
+        const img = document.createElement("img");
+        img.alt = `${catMeta.label} clue image`;
+        let settled = false;
+
+        const fallbackToIcon = () => {
+          if (settled) return;
+          settled = true;
+          box.textContent = catMeta.icon || "🖼️";
+          box.className = "emoji-pic";
+          showToast("Picture failed to load — showing topic icon.", "info", 2400);
+        };
+
+        const timer = schedule(fallbackToIcon, 5000);
+        img.onload = () => { settled = true; clearTimeout(timer); };
+        img.onerror = () => { clearTimeout(timer); fallbackToIcon(); };
+        img.src = getCachedSrc(media);
+        box.appendChild(img);
+      } else {
+        box.className = "emoji-pic";
+        box.textContent = media;
+      }
+    }
+
+    function renderScrambleTray() {
+      const tray = el("scrambleTray");
+      const kb = el("keyboard");
+      if (!tray || !kb) return;
+
+      const isScramble = state.system === "scramble";
+      tray.classList.toggle("hidden", !isScramble);
+      kb.classList.toggle("hidden", isScramble);
+      if (!isScramble) return;
+
+      tray.textContent = "";
+      state.scrambleTiles.forEach((tile, tIdx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tile-chip${tile.used ? " used" : ""}`;
+        btn.textContent = tile.ch;
+        btn.disabled = tile.used || state.busy;
+        btn.setAttribute("aria-label", `Tile ${tile.ch}`);
+        btn.addEventListener("click", () => pickScrambleTile(tIdx));
+        tray.appendChild(btn);
+      });
+    }
+
+    function renderSlots(extraClass = "") {
+      const row = el("slotsRow");
+      if (!row || !state.currentWord) return;
+      row.className = `slots ${extraClass}`.trim();
+      row.textContent = "";
+
+      const target = state.currentWord.word.toUpperCase();
+      const nextEmpty = state.typedLetters.findIndex((x, i) => x === "" && !state.locked.includes(i));
+
+      for (let i = 0; i < target.length; i++) {
+        const div = document.createElement("div");
+        div.className = "slot";
+        div.style.setProperty("--i", i);
+
+        const isLocked = state.locked.includes(i);
+        if (isLocked) {
+          if (state.system === "classic" && i === 0) div.classList.add("clue");
+          else if (state.system === "gaps") div.classList.add("fixed-gap");
+          else div.classList.add("hinted");
+        }
+        if (state.typedLetters[i]) div.classList.add("filled");
+        if (i === nextEmpty && !state.busy) div.classList.add("active-cursor");
+
+        div.textContent = state.typedLetters[i] || "";
+
+        if (state.system === "scramble" && !isLocked && state.typedLetters[i] && !state.busy) {
+          div.style.cursor = "pointer";
+          div.title = "Click to return tile";
+          div.addEventListener("click", () => removeSlotTile(i));
+        }
+        row.appendChild(div);
+      }
+
+      el("hintBtn").disabled = state.locked.length >= target.length || state.busy;
+      renderScrambleTray();
+    }
+
+    function renderCategories() {
+      const grid = el("catGrid");
+      if (!grid) return;
+      grid.textContent = "";
+      for (const c of CATEGORIES) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `choice-btn cat-btn${c.id === state.category ? " active" : ""}`;
+        b.dataset.cat = c.id;
+        b.textContent = `${c.icon} ${c.label}`;
+        b.addEventListener("click", () => {
+          state.category = c.id;
+          renderStartSetup();
+        });
+        grid.appendChild(b);
+      }
+    }
+
+    function renderKeyboard() {
+      const kb = el("keyboard");
+      if (!kb) return;
+      kb.textContent = "";
+      for (const row of KEY_ROWS) {
+        const d = document.createElement("div");
+        d.className = "kb-row";
+        for (const k of row) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = k === "⌫" ? "key del" : "key";
+          b.dataset.key = k;
+          b.textContent = k;
+          b.setAttribute("aria-label", k === "⌫" ? "Backspace" : `Letter ${k}`);
+          b.addEventListener("click", () => (k === "⌫" ? onBack() : onLetter(k)));
+          d.appendChild(b);
+        }
+        kb.appendChild(d);
+      }
+    }
+
+    function renderWordBook() {
+      const list = el("bookList");
+      const summary = el("bookSummary");
+      if (!list || !summary) return;
+      const solvedSet = new Set(state.solvedWords);
+      summary.textContent = `Solved ${state.solvedWords.length} of ${WORD_BANK.length} words`;
+      list.textContent = "";
+
+      for (const item of WORD_BANK) {
+        const card = document.createElement("div");
+        const isDone = solvedSet.has(item.word);
+        card.className = `book-item${isDone ? " done" : ""}`;
+        const icon = document.createElement("div");
+        icon.style.fontSize = "1.6rem";
+        if (isSafeMediaUrl(item.image)) {
+          const img = document.createElement("img");
+          img.src = getCachedSrc(item.image);
+          img.alt = "";
+          img.style.cssText = "width:32px;height:32px;object-fit:contain;margin:0 auto;display:block;";
+          img.onerror = () => { icon.textContent = "🖼️"; };
+          icon.appendChild(img);
+        } else {
+          icon.textContent = item.image;
+        }
+        const wordTxt = document.createElement("div");
+        wordTxt.textContent = isDone ? item.word.toUpperCase() : `${item.word[0].toUpperCase()} ${"_ ".repeat(item.word.length - 1).trim()}`;
+        card.append(icon, wordTxt);
+        list.appendChild(card);
+      }
+    }
+
+    /* GAME FLOW */
+    async function startGame(lvl = state.startLevel) {
+      if (state.startingRound) return;
+      if (WORD_BANK.length === 0) {
+        showToast("No words loaded yet — connect to internet once to sync database.", "err");
+        return;
+      }
+      clearAllTimers();
+      stopSpeech();
+      stopConfetti();
+
+      if (state.system === "audio" && !state.soundOn) {
+        showToast("Audio Bee works best with Sound ON — click 🔊 to enable voice.", "info", 3800);
+      }
+
+      state.score = 0;
+      state.levelScore = 0;
+      state.streak = 0;
+      state.maxStreakInRound = 0;
+      state.lives = MAX_LIVES;
+      state.roundNonce = "";
+      state.roundSolved = 0;
+      state.totalRoundSolved = 0;
+      state.roundCleanWords = [];
+      state.roundHintWords = [];
+      state.roundMissed = [];
+      await startLevel(lvl);
+    }
+
+    async function startLevel(lvl) {
+      if (state.startingRound) return;
+      state.startingRound = true;
+      clearAllTimers();
+      state.level = lvl;
+      state.roundNonce = "";
+      state.levelScore = 0;
+      state.maxStreakInRound = 0;
+      state.roundSolved = 0;
+      state.roundCleanWords = [];
+      state.roundHintWords = [];
+      state.roundMissed = [];
+      let serverWords = null;
+
+      const btnIds = ["playBtn", "continueLvlBtn", "againBtn", "practiceMissedBtn"];
+      const setBtnsDisabled = (disabled) => {
+        btnIds.forEach((id) => {
+          const btn = el(id);
+          if (btn) btn.disabled = disabled;
+        });
+      };
+
+      try {
+        if (state.token && state.user && hasBackendUrl()) {
+          setBtnsDisabled(true);
+
+          const res = await apiRequest("/api/spellbee/start-round", {
+            method: "POST",
+            body: {
+              mode: state.mode,
+              system: state.system,
+              level: lvl,
+              category: state.category
+            }
+          });
+
+          if (res.status === 403 && res.data?.banned) {
+            setSavedToken("");
+            state.user = null;
+            showToast(res.data.error || "Account banned.", "err", 5000);
+            goHome();
+            return;
+          }
+          if (res.status === 401) {
+            setSavedToken("");
+            state.user = null;
+            openAuthModal("Session expired — log in to play Ranked.", "login");
+            goHome();
+            return;
+          }
+          if (res.ok && res.data?.nonce && Array.isArray(res.data.words)) {
+            state.roundNonce = res.data.nonce;
+            const mapped = res.data.words.map((w) => ({
+              word: w.word,
+              image: w.image,
+              level: w.level,
+              category: w.category_id || w.category,
+              clue: w.clue,
+              audio_url: w.audio_url || ""
+            }));
+            serverWords = validateWordBank(mapped).valid;
+          } else if (res.status === 400 && state.mode === "practice") {
+            showToast(res.data?.error || "No missed words to practice.", "info");
+            goHome();
+            return;
+          } else {
+            state.roundNonce = "";
+            showToast("Offline round — Ranked RP paused until reconnected.", "info", 3000);
+          }
+        }
+
+        state.queue = serverWords && serverWords.length ? serverWords : buildRoundQueue(lvl);
+        if (state.queue.length === 0) {
+          showToast("Could not build word list for this mode.", "err");
+          goHome();
+          return;
+        }
+        state.idx = 0;
+        state.screen = "game";
+        renderScreens();
+        loadWord();
+      } finally {
+        setBtnsDisabled(false);
+        state.startingRound = false;
+      }
+    }
+
+    function loadWord() {
+      if (state.screen !== "game") return;
+      if (state.idx >= state.queue.length) {
+        writeSave();
+        playFanfare();
+        burstConfetti(75);
+        if (state.mode === "adventure" && state.level < MAX_LEVEL) {
+          state.screen = "levelup";
+          const contBtn = el("continueLvlBtn");
+          el("levelMsg").textContent = `Awesome! You cleared Level ${state.level} with ${state.score} points.`;
+          renderScreens();
+          if (state.token && state.user && hasBackendUrl() && state.roundNonce) {
+            if (contBtn) contBtn.disabled = true;
+            syncMatchToServer(true).then(() => {
+              if (state.screen === "levelup" && state.user) {
+                const t = resolveTier(state.rating);
+                el("levelMsg").textContent = `Level ${state.level} cleared! Rating: ${state.rating} RP (${t.title})`;
+              }
+            }).finally(() => {
+              if (contBtn) contBtn.disabled = false;
+            });
+          }
+        } else {
+          finishGame(true);
+        }
+        return;
+      }
+
+      const w = state.queue[state.idx];
+      const up = w.word.toUpperCase();
+      state.currentWord = w;
+      state.hintsUsed = 0;
+      state.attempts = 0;
+      state.busy = false;
+      state.scrambleTiles = [];
+      state.slotTileMap = Array(up.length).fill(-1);
+
+      if (state.system === "classic") {
+        state.locked = [0];
+        state.typedLetters = up.split("").map((ch, i) => (i === 0 ? ch : ""));
+        setMsg(`Starts with ${up[0]} — spell the ${up.length}-letter word!`);
+      } else if (state.system === "gaps") {
+        state.locked = buildGapLocks(up);
+        state.typedLetters = up.split("").map((ch, i) => (state.locked.includes(i) ? ch : ""));
+        setMsg(`Fill in the missing letters (${up.length} total)!`);
+      } else if (state.system === "scramble") {
+        state.locked = [];
+        state.typedLetters = Array(up.length).fill("");
+        state.scrambleTiles = buildScrambleTiles(up);
+        setMsg(`Tap the ${up.length} scrambled tiles in order!`);
+      } else {
+        state.locked = [];
+        state.typedLetters = Array(up.length).fill("");
+        setMsg(`Listen carefully — spell the ${up.length}-letter word!`);
+      }
+
+      renderHUD();
+      renderPic(false);
+      renderSlots();
+
+      if (state.system === "audio") {
+        schedule(() => speakWord(0.85, true), 260);
+      }
+    }
+
+    function nextWord() {
+      if (state.screen !== "game") return;
+      state.idx += 1;
+      loadWord();
+    }
+
+    function goHome() {
+      clearAllTimers();
+      stopSpeech();
+      stopConfetti();
+      state.busy = false;
+      state.screen = "start";
+      renderScreens();
+    }
+
+    function finishGame(wonRound) {
+      clearAllTimers();
+      stopSpeech();
+
+      if (state.mode === "practice" && state.roundCleanWords.length > 0) {
+        const cleaned = new Set(state.roundCleanWords);
+        state.missedWords = state.missedWords.filter((w) => !cleaned.has(w));
+      }
+
+      writeSave();
+      state.busy = false;
+      state.screen = "result";
+
+      if (state.mode === "practice" && state.missedWords.length === 0) {
+        el("resTitle").textContent = "All Tricky Words Mastered!";
+      } else if (wonRound) {
+        el("resTitle").textContent = state.mode === "adventure" ? "Grand Champion Bee!" : "Round Complete!";
+      } else {
+        el("resTitle").textContent = "Nice Try, Keep Going!";
+      }
+
+      el("resSummary").textContent = `Score: ${state.score} • Best Round: ${state.highScore} • Solved: ${state.totalRoundSolved}`;
+
+      const missedBox = el("missedBox");
+      missedBox.textContent = "";
+      if (state.roundMissed.length > 0) {
+        missedBox.classList.remove("hidden");
+        const title = document.createElement("strong");
+        title.textContent = "Missed Words:";
+        const ul = document.createElement("ul");
+        for (const m of state.roundMissed) {
+          const li = document.createElement("li");
+          li.textContent = `${isSafeMediaUrl(m.image) ? "🖼️" : m.image} ${m.word.toUpperCase()}`;
+          ul.appendChild(li);
+        }
+        missedBox.append(title, ul);
+      } else {
+        missedBox.classList.add("hidden");
+      }
+
+      const againBtn = el("againBtn");
+      if (againBtn) {
+        againBtn.textContent = (state.mode === "practice" && state.missedWords.length === 0)
+          ? "🏆 Play Ranked"
+          : "🔄 Play Again";
+      }
+
+      el("practiceMissedBtn").classList.toggle("hidden", state.missedWords.length === 0);
+      renderScreens();
+      syncMatchToServer(wonRound);
+    }
+
+    /* INPUT HANDLERS */
+    function recordMissedWord(wordObj) {
+      if (!state.roundMissed.some((m) => m.word === wordObj.word)) state.roundMissed.push(wordObj);
+      if (!state.missedWords.includes(wordObj.word)) state.missedWords.push(wordObj.word);
+      writeSave();
+    }
+
+    function pickScrambleTile(tIdx) {
+      if (state.screen !== "game" || state.busy || !state.currentWord) return;
+      const tile = state.scrambleTiles[tIdx];
+      if (!tile || tile.used) return;
+      const pos = state.typedLetters.findIndex((x, i) => x === "" && !state.locked.includes(i));
+      if (pos === -1) return;
+
+      tile.used = true;
+      state.typedLetters[pos] = tile.ch;
+      state.slotTileMap[pos] = tIdx;
+      tone(540, 0.05, 0, "sine");
+      renderSlots();
+    }
+
+    function removeSlotTile(slotIdx) {
+      if (state.screen !== "game" || state.busy || state.locked.includes(slotIdx)) return;
+      const tIdx = state.slotTileMap[slotIdx];
+      if (tIdx >= 0 && state.scrambleTiles[tIdx]) state.scrambleTiles[tIdx].used = false;
+      state.slotTileMap[slotIdx] = -1;
+      state.typedLetters[slotIdx] = "";
+      tone(360, 0.04, 0, "sine");
+      renderSlots();
+    }
+
+    function onLetter(ch) {
+      if (state.screen !== "game" || state.busy || !state.currentWord) return;
+      if (state.system === "scramble") {
+        const tIdx = state.scrambleTiles.findIndex((t) => !t.used && t.ch === ch);
+        if (tIdx === -1) {
+          tone(210, 0.07, 0, "sine");
+          setMsg(`No unused "${ch}" tile left in tray!`, "err");
+          return;
+        }
+        pickScrambleTile(tIdx);
+        return;
+      }
+      const pos = state.typedLetters.findIndex((x, i) => x === "" && !state.locked.includes(i));
+      if (pos === -1) return;
+      state.typedLetters[pos] = ch;
+      tone(520, 0.05, 0, "sine");
+      renderSlots();
+    }
+
+    function onBack() {
+      if (state.screen !== "game" || state.busy || !state.currentWord) return;
+      for (let i = state.typedLetters.length - 1; i >= 0; i--) {
+        if (!state.locked.includes(i) && state.typedLetters[i] !== "") {
+          if (state.system === "scramble") removeSlotTile(i);
+          else {
+            state.typedLetters[i] = "";
+            tone(360, 0.04, 0, "sine");
+            renderSlots();
+          }
+          return;
+        }
+      }
+    }
+
+    function onClear() {
+      if (state.screen !== "game" || state.busy || !state.currentWord) return;
+      for (let i = 0; i < state.typedLetters.length; i++) {
+        if (!state.locked.includes(i)) {
+          if (state.system === "scramble") {
+            const tIdx = state.slotTileMap[i];
+            if (tIdx >= 0 && state.scrambleTiles[tIdx]) state.scrambleTiles[tIdx].used = false;
+            state.slotTileMap[i] = -1;
+          }
+          state.typedLetters[i] = "";
+        }
+      }
+      renderSlots();
+      setMsg("Cleared unlocked letters!");
+    }
+
+    function onHint() {
+      if (state.screen !== "game" || state.busy || !state.currentWord) return;
+      const up = state.currentWord.word.toUpperCase();
+      const unlockedLeft = up.length - state.locked.length;
+
+      if (state.hintsUsed >= MAX_HINTS_PER_WORD) {
+        setMsg(`Max ${MAX_HINTS_PER_WORD} hints per word!`, "err");
+        return;
+      }
+      if (unlockedLeft <= 1) {
+        setMsg("Last letter cannot be hinted — you got this!", "err");
+        return;
+      }
+
+      let targetIdx = -1;
+      for (let i = 0; i < up.length; i++) {
+        if (!state.locked.includes(i) && state.typedLetters[i] !== up[i]) {
+          targetIdx = i;
+          break;
+        }
+      }
+
+      if (targetIdx === -1) {
+        setMsg("All letters look right — tap Check!", "ok");
+        return;
+      }
+
+      const needed = up[targetIdx];
+      if (state.system === "scramble") {
+        if (state.slotTileMap[targetIdx] >= 0 && state.scrambleTiles[state.slotTileMap[targetIdx]]) {
+          state.scrambleTiles[state.slotTileMap[targetIdx]].used = false;
+          state.slotTileMap[targetIdx] = -1;
+        }
+        let matchIdx = state.scrambleTiles.findIndex((t) => !t.used && t.ch === needed);
+        if (matchIdx === -1) {
+          const donorSlot = state.slotTileMap.findIndex((tIdx, sIdx) =>
+            !state.locked.includes(sIdx) && tIdx >= 0 && state.scrambleTiles[tIdx]?.ch === needed
+          );
+          if (donorSlot >= 0) {
+            matchIdx = state.slotTileMap[donorSlot];
+            state.slotTileMap[donorSlot] = -1;
+            state.typedLetters[donorSlot] = "";
+          }
+        }
+        if (matchIdx >= 0) {
+          state.scrambleTiles[matchIdx].used = true;
+          state.slotTileMap[targetIdx] = matchIdx;
+        }
+      }
+
+      state.locked.push(targetIdx);
+      state.hintsUsed += 1;
+      state.typedLetters[targetIdx] = needed;
+      tone(680, 0.08, 0, "triangle");
+      renderSlots();
+      setMsg(`Hint: Letter ${targetIdx + 1} is ${needed}!`);
+    }
+
+    function onSkip() {
+      if (state.screen !== "game" || state.busy || !state.currentWord) return;
+      state.busy = true;
+      state.streak = 0;
+      recordMissedWord(state.currentWord);
+      if (state.mode === "adventure") {
+        state.lives = Math.max(0, state.lives - 1);
+      }
+      state.typedLetters = state.currentWord.word.toUpperCase().split("");
+      if (state.system === "scramble") {
+        state.scrambleTiles.forEach((t) => {
+          t.used = true;
+        });
+      }
+      if (state.system === "audio") renderPic(true);
+      renderHUD();
+      renderSlots();
+      setMsg(`Skipped! Word was ${state.currentWord.word.toUpperCase()}.`, "err");
+      schedule(() => {
+        if (state.mode === "adventure" && state.lives <= 0) {
+          finishGame(false);
+        } else {
+          nextWord();
+        }
+      }, 1350);
+    }
+
+    function onCheck() {
+      if (state.screen !== "game" || state.busy || !state.currentWord) return;
+      if (state.typedLetters.includes("")) {
+        setMsg("Fill in all empty boxes first!", "err");
+        renderSlots("no");
+        schedule(() => renderSlots(), 420);
+        return;
+      }
+
+      const guess = state.typedLetters.join("");
+      const target = state.currentWord.word.toUpperCase();
+      if (guess === target) {
+        state.busy = true;
+        state.roundSolved += 1;
+        state.totalRoundSolved += 1;
+        state.totalSolved += 1;
+
+        const isClean = state.hintsUsed === 0;
+        if (isClean) {
+          state.streak += 1;
+          if (state.streak > state.maxStreakInRound) state.maxStreakInRound = state.streak;
+          if (!state.roundCleanWords.includes(state.currentWord.word)) {
+            state.roundCleanWords.push(state.currentWord.word);
+          }
+        } else {
+          state.streak = 0;
+          if (!state.roundHintWords.includes(state.currentWord.word)) {
+            state.roundHintWords.push(state.currentWord.word);
+          }
+        }
+
+        if (!state.solvedWords.includes(state.currentWord.word)) {
+          state.solvedWords.push(state.currentWord.word);
+        }
+
+        const sysBonus = state.system === "audio" ? 15 : 10;
+        const basePts = isClean ? sysBonus : 6;
+        const streakBonus = isClean && state.streak > 0 && state.streak % 3 === 0 ? 5 : 0;
+        const pts = basePts + streakBonus;
+        state.score += pts;
+        state.levelScore += pts;
+        if (state.levelScore > state.highScore) state.highScore = state.levelScore;
+        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+        writeSave();
+        playOk();
+        if (isClean && state.streak % 3 === 0) burstConfetti(38);
+        if (state.system === "audio") renderPic(true);
+        renderHUD(isClean);
+        renderSlots("ok");
+        setMsg(
+          !isClean
+            ? `Solved with hints! +${pts} pts (0 Ranked RP credit)`
+            : (streakBonus ? `🔥 Streak Bonus! +${pts} points!` : `🎉 Great job! +${pts} points!`),
+          "ok"
+        );
+        schedule(nextWord, 1400);
+      } else {
+        state.attempts += 1;
+        state.streak = 0;
+        playNo();
+        renderHUD();
+        renderSlots("no");
+
+        const left = MAX_ATTEMPTS - state.attempts;
+        if (left > 0) {
+          setMsg(`Not quite! ${left} ${left === 1 ? "try" : "tries"} left.`, "err");
+          schedule(() => renderSlots(), 440);
+        } else {
+          state.busy = true;
+          recordMissedWord(state.currentWord);
+          if (state.mode === "adventure") {
+            state.lives = Math.max(0, state.lives - 1);
+          }
+          state.typedLetters = target.split("");
+          if (state.system === "scramble") {
+            state.scrambleTiles.forEach((t) => {
+              t.used = true;
+            });
+          }
+          if (state.system === "audio") renderPic(true);
+          renderHUD();
+          renderSlots();
+          setMsg(`Answer: ${target}`, "err");
+          schedule(() => {
+            if (state.mode === "adventure" && state.lives <= 0) {
+              finishGame(false);
+            } else {
+              nextWord();
+            }
+          }, 1500);
+        }
+      }
+    }
+
+    function flashPhysicalKey(label) {
+      const btn = document.querySelector(`.key[data-key="${label}"]`);
+      if (!btn) return;
+      btn.classList.add("pressed");
+      setTimeout(() => btn.classList.remove("pressed"), 140);
+    }
+
+    /* GLOBAL ERROR BOUNDARY */
+    window.addEventListener("error", (ev) => {
+      console.error("Runtime error:", ev.error || ev.message);
+      state.busy = false;
+      showToast("Something went wrong, but the game recovered safely.", "err");
+    });
+
+    window.addEventListener("unhandledrejection", (ev) => {
+      console.error("Unhandled promise rejection:", ev.reason);
+      state.busy = false;
+    });
+
+    /* INIT AND EVENTS */
+    renderCategories();
+    renderKeyboard();
+    renderScreens();
+
+    if (bankCheck.skipped > 0) {
+      showToast(`${bankCheck.skipped} invalid word entries were skipped safely.`, "info");
+    }
+
+    document.querySelectorAll(".sys-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (!SPELLING_SYSTEMS[b.dataset.sys]) return;
+        state.system = b.dataset.sys;
+        writeSave();
+        syncPreferencesToServer();
+        renderStartSetup();
+      });
+    });
+
+    document.querySelectorAll(".mode-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (b.disabled) return;
+        state.mode = b.dataset.mode;
+        renderStartSetup();
+      });
+    });
+
+    document.querySelectorAll(".lvl-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.startLevel = Math.min(MAX_LEVEL, Math.max(1, Number(b.dataset.lvl) || 1));
+        renderStartSetup();
+      });
+    });
+
+    el("playBtn")?.addEventListener("click", () => startGame(state.startLevel));
+    el("homeBtn")?.addEventListener("click", goHome);
+
+    const toggleSound = () => {
+      state.soundOn = !state.soundOn;
+      if (!state.soundOn) stopSpeech();
+      writeSave();
+      syncPreferencesToServer();
+      renderScreens();
+    };
+    const toggleTheme = () => {
+      state.dark = !state.dark;
+      writeSave();
+      syncPreferencesToServer();
+      renderScreens();
+    };
+
+    el("soundStartBtn")?.addEventListener("click", toggleSound);
+    el("soundGameBtn")?.addEventListener("click", toggleSound);
+    el("themeStartBtn")?.addEventListener("click", toggleTheme);
+    el("themeGameBtn")?.addEventListener("click", toggleTheme);
+
+    el("motionStartBtn")?.addEventListener("click", () => {
+      state.reducedMotion = !state.reducedMotion;
+      if (state.reducedMotion) stopConfetti();
+      writeSave();
+      syncPreferencesToServer();
+      renderScreens();
+    });
+
+    el("authActionBtn")?.addEventListener("click", () => {
+      if (state.user) {
+        setSavedToken("");
+        state.user = null;
+        state.rating = 800;
+        renderScreens();
+        showToast("Logged out of student account.", "info");
+      } else {
+        openAuthModal("", "login");
+      }
+    });
+
+    el("tabLoginBtn")?.addEventListener("click", () => switchAuthTab("login"));
+    el("tabRegBtn")?.addEventListener("click", () => switchAuthTab("register"));
+    el("verifyBackBtn")?.addEventListener("click", () => {
+      const regEmailVal = el("regEmail")?.value.trim().toLowerCase();
+      const targetTab = regEmailVal && regEmailVal === String(state.pendingVerifyEmail || "").toLowerCase()
+        ? "register"
+        : "login";
+      switchAuthTab(targetTab);
+    });
+    el("closeAuthBtn")?.addEventListener("click", closeAuthModal);
+
+    el("loginForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!hasBackendUrl()) {
+        el("authMsg").textContent = "Set API_BASE in index.html to your Render URL first.";
+        return;
+      }
+      const btn = el("loginSubmitBtn");
+      btn.disabled = true;
+      el("authMsg").textContent = "";
+
+      const res = await apiRequest("/api/auth/login", {
+        method: "POST",
+        body: {
+          email: el("loginEmail").value.trim(),
+          password: el("loginPass").value
+        },
+        showWake: true
+      });
+      btn.disabled = false;
+
+      if (res.ok && res.data?.token) {
+        setSavedToken(res.data.token);
+        state.user = res.data.user || null;
+        closeAuthModal();
+        showToast("Logged in and syncing records!", "ok");
+        await bootstrapBackend();
+      } else if (res.data?.needsVerification) {
+        state.pendingVerifyEmail = res.data.email || el("loginEmail").value.trim();
+        el("verifyEmailTxt").textContent = `Check your email (${state.pendingVerifyEmail}) for the code:`;
+        switchAuthTab("verify");
+      } else {
+        el("authMsg").textContent = res.data?.error || "Login failed. Check email and password.";
+      }
+    });
+
+    el("regForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!hasBackendUrl()) {
+        el("authMsg").textContent = "Set API_BASE in index.html to your Render URL first.";
+        return;
+      }
+      const btn = el("regSubmitBtn");
+      btn.disabled = true;
+      el("authMsg").textContent = "";
+
+      const res = await apiRequest("/api/auth/register", {
+        method: "POST",
+        body: {
+          name: el("regName").value.trim(),
+          age: Number(el("regAge").value),
+          class_level: Number(el("regClass").value),
+          school: el("regSchool").value.trim(),
+          email: el("regEmail").value.trim(),
+          password: el("regPass").value
+        },
+        showWake: true
+      });
+      btn.disabled = false;
+
+      if (res.ok) {
+        state.pendingVerifyEmail = res.data.email || el("regEmail").value.trim();
+        el("verifyEmailTxt").textContent = `Verification code sent to ${state.pendingVerifyEmail}`;
+        switchAuthTab("verify");
+      } else {
+        el("authMsg").textContent = res.data?.error || "Registration failed.";
+      }
+    });
+
+    el("verifyForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = el("verifySubmitBtn");
+      btn.disabled = true;
+      el("authMsg").textContent = "";
+
+      const res = await apiRequest("/api/auth/verify", {
+        method: "POST",
+        body: {
+          email: state.pendingVerifyEmail,
+          code: el("verifyCode").value.trim()
+        },
+        showWake: true
+      });
+      btn.disabled = false;
+
+      if (res.ok && res.data?.token) {
+        setSavedToken(res.data.token);
+        state.user = res.data.user || null;
+        closeAuthModal();
+        showToast("Email verified! Welcome to Spell Bee!", "ok");
+        await bootstrapBackend();
+      } else {
+        el("authMsg").textContent = res.data?.error || "Invalid or expired code.";
+      }
+    });
+
+    el("leaderboardBtn")?.addEventListener("click", () => {
+      state.screen = "leaderboard";
+      renderScreens();
+      loadLeaderboard(state.lbScope);
+    });
+    el("lbGlobalBtn")?.addEventListener("click", () => loadLeaderboard("global"));
+    el("lbClassBtn")?.addEventListener("click", () => loadLeaderboard("class"));
+    el("closeLbBtn")?.addEventListener("click", () => {
+      state.screen = "start";
+      renderScreens();
+    });
+
+    el("wordBookBtn")?.addEventListener("click", () => {
+      state.confirmReset = false;
+      el("resetProgressBtn").textContent = "🗑️ Reset Progress";
+      renderWordBook();
+      state.screen = "book";
+      renderScreens();
+    });
+
+    el("closeBookBtn")?.addEventListener("click", () => {
+      state.screen = "start";
+      renderScreens();
+    });
+
+    el("resetProgressBtn")?.addEventListener("click", async () => {
+      const btn = el("resetProgressBtn");
+      if (!state.confirmReset) {
+        state.confirmReset = true;
+        btn.textContent = "⚠️ Click again to reset";
+        schedule(() => {
+          state.confirmReset = false;
+          if (el("resetProgressBtn")) el("resetProgressBtn").textContent = "🗑️ Reset Progress";
+        }, 4000);
+        return;
+      }
+      state.confirmReset = false;
+      state.highScore = 0;
+      state.totalSolved = 0;
+      state.bestStreak = 0;
+      state.solvedWords = [];
+      state.missedWords = [];
+      writeSave();
+      if (state.token && state.user && hasBackendUrl()) {
+        await apiRequest("/api/spellbee/reset", { method: "POST" });
+      }
+      renderWordBook();
+      renderStartSetup();
+      btn.textContent = "🗑️ Reset Progress";
+      showToast("Progress reset successfully.", "ok");
+    });
+
+    el("speakBtn")?.addEventListener("click", () => speakWord(0.88));
+    el("slowBtn")?.addEventListener("click", () => speakWord(0.58));
+    el("hintBtn")?.addEventListener("click", onHint);
+    el("skipBtn")?.addEventListener("click", onSkip);
+    el("clearBtn")?.addEventListener("click", onClear);
+    el("checkBtn")?.addEventListener("click", onCheck);
+
+    function playAgainFromResult() {
+      if (state.startingRound || el("againBtn")?.disabled) return;
+      if (state.mode === "practice" && state.missedWords.length === 0) {
+        state.mode = "adventure";
+      }
+      startGame(state.startLevel);
+    }
+
+    el("continueLvlBtn")?.addEventListener("click", () => {
+      if (state.startingRound || el("continueLvlBtn")?.disabled) return;
+      startLevel(state.level + 1);
+    });
+    el("lvlHomeBtn")?.addEventListener("click", goHome);
+    el("againBtn")?.addEventListener("click", playAgainFromResult);
+    el("resHomeBtn")?.addEventListener("click", goHome);
+    el("practiceMissedBtn")?.addEventListener("click", () => {
+      if (state.startingRound) return;
+      state.mode = "practice";
+      startGame(1);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") {
+        if (e.key === "Escape" && state.authOpen) closeAuthModal();
+        return;
+      }
+
+      if (state.authOpen && e.key === "Escape") {
+        e.preventDefault();
+        closeAuthModal();
+        return;
+      }
+      if ((state.screen === "book" || state.screen === "leaderboard") && e.key === "Escape") {
+        e.preventDefault();
+        state.screen = "start";
+        renderScreens();
+        return;
+      }
+      if (state.screen === "levelup" && e.key === "Enter" && !state.authOpen) {
+        e.preventDefault();
+        if (!el("continueLvlBtn")?.disabled && !state.startingRound) {
+          startLevel(state.level + 1);
+        }
+        return;
+      }
+      if (state.screen === "result" && e.key === "Enter" && !state.authOpen) {
+        e.preventDefault();
+        playAgainFromResult();
+        return;
+      }
+      if (state.screen !== "game" || state.busy || state.authOpen) return;
+
+      if (/^[a-zA-Z]$/.test(e.key)) {
+        e.preventDefault();
+        const ch = e.key.toUpperCase();
+        if (state.system !== "scramble") flashPhysicalKey(ch);
+        onLetter(ch);
+      } else if (e.key === "Backspace" || e.key === "Delete") {
+        e.preventDefault();
+        if (state.system !== "scramble") flashPhysicalKey("⌫");
+        onBack();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        onCheck();
+      }
+    });
+
+    el("loadRetryBtn")?.addEventListener("click", () => {
+      runBootSequence();
+    });
+
+    el("splashPlayBtn")?.addEventListener("click", () => {
+      if (state.bootPhase !== "play") return;
+      state.bootPhase = "ready";
+      renderScreens();
+      if (state.pendingAuthMessage) {
+        const msg = state.pendingAuthMessage;
+        state.pendingAuthMessage = "";
+        openAuthModal(msg, "login");
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (state.bootPhase === "play" || state.bootPhase === "ready") {
+        updateResponsiveBg();
+      }
+    });
+
+    async function initApp() {
+      await runBootSequence();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
